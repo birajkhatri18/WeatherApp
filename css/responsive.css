@@ -59,20 +59,25 @@ font-size:1rem;
 }
 
 /*in put close 'X'*/
-/* Mobile */
-@media (max-width: 768px){
+.btn-icon{
+    display:none;
+}
 
-    .search-wrapper{
-        gap:8px;
-    }
+@media(max-width:576px){
 
     #searchBtn{
-        min-width:55px;
-        width:55px;
+        min-width:50px;
+        width:50px;
         padding:0;
     }
 
-    #clearInputBtn{
-        right:65px;
+    .btn-text{
+        display:none;
     }
+
+    .btn-icon{
+        display:block;
+        font-size:18px;
+    }
+
 }
