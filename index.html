@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Weather Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <nav class="navbar navbar-expand-lg glass">
+        <div class="container">
+
+            <a class="navbar-brand text-white fw-bold">
+                WeatherApp
+            </a>
+
+            <button class="btn btn-light" id="themeToggle">
+                🌙
+            </button>
+
+        </div>
+    </nav>
+
+    <div class="container py-5">
+
+        <div class="row justify-content-center">
+
+            <div class="col-lg-6">
+
+                <div class="search-wrapper mb-4">
+
+                    <input type="text" id="cityInput" class="form-control" placeholder="Search City...">
+
+                    <span id="clearInputBtn">
+                        ✕
+                    </span>
+
+                    <button id="searchBtn">
+                        <span class="btn-text">Search</span>
+                        <i class="bi bi-search btn-icon"></i>
+                    </button>
+                    <div id="searchDropdown" class="search-dropdown"></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div id="loader" class="text-center d-none">
+            <div class="spinner-border text-light"></div>
+        </div>
+
+        <div id="weatherCard" class="glass p-4 text-center">
+
+            <h2 id="cityName">Kathmandu</h2>
+
+            <p id="localTime" class="mb-2"></p>
+
+            <img id="weatherIcon">
+
+            <h1 id="temp">--°C</h1>
+
+            <p id="condition">---</p>
+
+            <div class="row mt-4">
+
+                <div class="col-6">
+                    Humidity
+                    <div class="circle-card">
+
+                        <div class="progress-circle" id="humidityCircle">
+
+                            <span id="humidity">
+                                --
+                            </span>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    Wind
+                    <!-- <h5 id="wind">--</h5> -->
+                    <div class="progress-circle" id="windCircle">
+
+                        <span id="wind">
+                            --
+                        </span>
+
+                    </div>
+                </div>
+
+            </div>
+            <button id="favoriteBtn" class="favorite-btn mt-4">
+                <i class="bi bi-star-fill"></i>
+                Add Favorite
+            </button>
+
+            <!-- Forecast Section -->
+
+            <div class="container mt-5">
+
+                <h3 class="mb-4">24 Hour Forecast</h3>
+
+                <div id="hourlyForecast" class="d-flex overflow-auto gap-3 pb-3">
+                </div>
+
+            </div>
+
+            <div class="container mt-5">
+                <h3 class="mb-4">5 Day Forecast</h3>
+
+                <!-- <div id="forecastContainer" class="row g-3"> -->
+                <div id="forecastContainer" class="forecast-scroll"></div>
+
+            </div>
+
+        </div>
+
+        <!-- sunrise and set -->
+
+        <div class="container mt-5">
+            <div class="row g-4">
+
+                <div class="col-md-6">
+
+                    <div class="glass p-4 text-center">
+
+                        <h5>🌅 Sunrise</h5>
+
+                        <h2 id="sunrise">--</h2>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <div class="glass p-4 text-center">
+
+                        <h5>🌇 Sunset</h5>
+
+                        <h2 id="sunset">--</h2>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- air qulity -->
+
+        <div class="container mt-5">
+            <div class="glass p-4 text-center">
+
+                <h4>Air Quality Index</h4>
+
+                <h1 id="aqiValue">--</h1>
+
+                <h5 id="aqiStatus">--</h5>
+
+            </div>
+
+        </div>
+
+        <!--  visibility, Pressure -->
+
+        <div class="container mt-5">
+            <div class="row justify-content-center g-4">
+
+                <div class="col-md-6">
+                    <div class="stat-card">
+                        <h6>Visibility</h6>
+                        <h3 id="visibility">--</h3>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="stat-card">
+                        <h6>Pressure</h6>
+                        <h3 id="pressure">--</h3>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- favorite city -->
+        <div class="container mt-5">
+
+            <h3 class="mb-3" style="text-align: center;">Favorite Cities</h3>
+
+            <div id="favoriteCities"></div>
+
+        </div>
+
+        <!-- recent city search -->
+
+
+
+    </div>
+    </div>
+
+    <!-- loading!! -->
+    <div id="skeleton" class="d-none">
+
+        <div class="glass p-5">
+
+            <div class="placeholder-glow">
+
+                <span class="placeholder col-12"></span>
+
+                <span class="placeholder col-8"></span>
+
+                <span class="placeholder col-6"></span>
+
+            </div>
+
+        </div>
+        <lottie-player src="https://assets5.lottiefiles.com/packages/lf20_jmBauI.json" background="transparent"
+            speed="1" style="width:200px;height:200px" loop autoplay>
+        </lottie-player>
+
+    </div>
+
+
+
+
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/forecast.js"></script>
+    <script src="js/location.js"></script>
+
+</body>
+
+</html>
