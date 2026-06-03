@@ -401,44 +401,54 @@ body.night {
   margin: 5px;
 }
 
+/* Favorite remove button */
 .remove-btn {
   position: absolute;
-
   top: -8px;
-
   right: -8px;
-
-  width: 22px;
-
-  height: 22px;
-
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-
   background: #ef4444;
-
   color: white;
-
   display: flex;
-
   justify-content: center;
-
   align-items: center;
-
   cursor: pointer;
 
-  opacity: 0;
+  font-size: 12px;
 
   transition: 0.3s ease;
 
-  font-size: 12px;
-}
+  z-index: 5;
 
+  opacity: 0;
+}
+/* Desktop hover */
 .city-chip:hover .remove-btn {
   opacity: 1;
 }
-
 .remove-btn:hover {
   transform: scale(1.15);
+}
+.remove-btn:active{
+    transform:scale(.92);
+}
+/* Mobile & Tablet */
+@media (max-width: 768px) {
+
+  .remove-btn {
+
+    opacity: 1;
+
+    width: 26px;
+    height: 26px;
+
+    font-size: 13px;
+
+    top: -6px;
+    right: -6px;
+  }
 }
 
 /*new styling*/
@@ -615,4 +625,53 @@ body.night {
   border: 1px solid rgba(255, 255, 255, 0.15);
 
   box-sizing: border-box;
+}
+
+/*for error message*/
+.error-box{
+    max-width:600px;
+
+    margin:20px auto;
+
+    padding:20px;
+
+    border-radius:20px;
+
+    text-align:center;
+
+    color:white;
+
+    background:rgba(239,68,68,.15);
+
+    border:1px solid rgba(239,68,68,.4);
+
+    backdrop-filter:blur(20px);
+
+    animation:fadeError .3s ease;
+}
+.error-box h4{
+    margin-bottom:8px;
+}
+@keyframes fadeError{
+
+    from{
+        opacity:0;
+        transform:translateY(-10px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+.error-hide{
+    animation:fadeOut .3s ease forwards;
+}
+
+@keyframes fadeOut{
+
+    to{
+        opacity:0;
+        transform:translateY(-10px);
+    }
 }

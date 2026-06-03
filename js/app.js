@@ -15,6 +15,7 @@ async function loadWeather(city) {
     loader.classList.remove("d-none");
 
     const data = await getWeather(city);
+    document.getElementById("errorBox").classList.add("d-none");
     setBackground(data.weather[0].main);
 
     cityName.innerText = `${data.name}, ${data.sys.country}`;
@@ -114,7 +115,22 @@ async function loadWeather(city) {
 
     saveRecentSearch(city);
   } catch (error) {
-    alert(error.message);
+    const errorBox = document.getElementById("errorBox");
+
+    errorBox.innerHTML = `
+
+<h4>
+<i class="bi bi-exclamation-triangle-fill"></i>
+City Not Found
+</h4>
+
+<p>
+Please check the spelling and try again.
+</p>
+
+`;
+
+    errorBox.classList.remove("d-none");
   } finally {
     loader.classList.add("d-none");
   }
@@ -160,8 +176,23 @@ function removeFavorite(city) {
   localStorage.setItem("favorites", JSON.stringify(favorites));
 
   renderFavorites();
-  
-  
+}
+function selectFavoriteCity(city) {
+  // Show selected city in input
+  cityInput.value = city;
+
+  // Show clear button
+  clearInputBtn.style.opacity = "1";
+  clearInputBtn.style.visibility = "visible";
+
+  // Load weather
+  loadWeather(city);
+
+  // Smooth scroll to top
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth",
+  });
 }
 
 function renderFavorites() {
@@ -175,14 +206,13 @@ function renderFavorites() {
     container.innerHTML += `
 
       <div class="city-chip">
+       <button
+       class="btn theme-btn"
+       onclick="selectFavoriteCity('${city}')">
 
-        <button
-        class="btn theme-btn"
-        onclick="loadWeather('${city}')">
+       ${city}
 
-          ${city}
-
-        </button>
+      </button>
 
         <span
         class="remove-btn"
@@ -251,6 +281,7 @@ clearInputBtn.addEventListener("click", () => {
 });
 // shows only when user inputs
 cityInput.addEventListener("input", () => {
+  // Show/Hide clear button
   if (cityInput.value.trim()) {
     clearInputBtn.style.opacity = "1";
 
@@ -259,6 +290,18 @@ cityInput.addEventListener("input", () => {
     clearInputBtn.style.opacity = "0";
 
     clearInputBtn.style.visibility = "hidden";
+  }
+  // Hide error while typing
+  const errorBox = document.getElementById("errorBox");
+
+  if (!errorBox.classList.contains("d-none")) {
+    errorBox.classList.add("error-hide");
+
+    setTimeout(() => {
+      errorBox.classList.add("d-none");
+
+      errorBox.classList.remove("error-hide");
+    }, 300);
   }
 });
 
@@ -280,6 +323,9 @@ function saveRecentSearch(city) {
 // Select City From Dropdown
 function selectRecentCity(city) {
   cityInput.value = city;
+
+  clearInputBtn.style.opacity = "1";
+  clearInputBtn.style.visibility = "visible";
 
   loadWeather(city);
 
@@ -350,5 +396,22 @@ document.addEventListener("click", (e) => {
 
   if (!e.target.closest(".search-wrapper")) {
     dropdown.style.display = "none";
+  }
+});
+
+// Hide error box on click
+document.addEventListener("click", (e) => {
+  const errorBox = document.getElementById("errorBox");
+
+  if (!errorBox.classList.contains("d-none")) {
+    if (!e.target.closest("#errorBox")) {
+      errorBox.classList.add("error-hide");
+
+      setTimeout(() => {
+        errorBox.classList.add("d-none");
+
+        errorBox.classList.remove("error-hide");
+      }, 300);
+    }
   }
 });

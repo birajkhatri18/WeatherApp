@@ -2,6 +2,7 @@ const forecastContainer = document.getElementById("forecastContainer");
 
 const hourlyForecast = document.getElementById("hourlyForecast");
 
+// Load Forecast
 async function loadForecast(city) {
   const data = await getForecast(city);
 
@@ -10,15 +11,17 @@ async function loadForecast(city) {
   showDailyForecast(data);
 }
 
-//Daily forecast
-
+// Daily Forecast
 function showDailyForecast(data) {
   forecastContainer.innerHTML = "";
 
   const daily = data.list.filter((item) => item.dt_txt.includes("12:00:00"));
 
   daily.forEach((day) => {
-    const date = new Date(day.dt_txt);
+    // Convert UTC -> searched city time
+    const utcTime = new Date(day.dt * 1000);
+
+    const cityTime = new Date(utcTime.getTime() + data.city.timezone * 1000);
 
     forecastContainer.innerHTML += `
 
@@ -27,7 +30,9 @@ function showDailyForecast(data) {
 <div class="glass p-3 text-center h-100">
 
 <h6>
-${date.toLocaleDateString("en-US", { weekday: "short" })}
+${cityTime.toLocaleDateString("en-US", {
+  weekday: "short",
+})}
 </h6>
 
 <img
@@ -45,24 +50,33 @@ src="https://openweathermap.org/img/wn/${day.weather[0].icon}@2x.png">
   });
 }
 
-//Hourly forecast
-
+// Hourly Forecast
 function showHourlyForecast(data) {
   hourlyForecast.innerHTML = "";
 
+  // First 8 items = 24 hours
   const hours = data.list.slice(0, 8);
 
   hours.forEach((hour) => {
-    const date = new Date(hour.dt_txt);
+    // Convert UTC -> searched city local time
+    const utcTime = new Date(hour.dt * 1000);
+
+    const cityTime = new Date(utcTime.getTime() + data.city.timezone * 1000);
+
+    const formattedTime = cityTime.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      hour12: true,
+      timeZone: "UTC",
+    });
 
     hourlyForecast.innerHTML += `
 
 <div
 class="glass p-3 text-center"
-style="min-width:120px;">
+style="min-width:120px; border-radius:20px; flex-shrink:0;">
 
 <h6>
-${date.getHours()}:00
+${formattedTime}
 </h6>
 
 <img
