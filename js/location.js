@@ -34,82 +34,77 @@
 // ============================
 
 async function getLocationWeather() {
-
-  // Check browser support
+  // Browser support check
   if (!navigator.geolocation) {
-
-    alert("Geolocation is not supported by this browser.");
+    alert("Geolocation is not supported on this device.");
 
     loadWeather("Kathmandu");
 
     return;
   }
 
-  // Optional loading text
-  cityName.innerText = "Getting your location...";
-
-  // Ask user for permission
   navigator.geolocation.getCurrentPosition(
-
     // SUCCESS
     async (position) => {
-
       try {
-
         const lat = position.coords.latitude;
 
         const lon = position.coords.longitude;
 
-        // OpenWeather API URL
-        const url =
-          `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+        const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
 
         const response = await fetch(url);
 
         const data = await response.json();
 
-        console.log(data);
-
-        // Load weather using city name
         loadWeather(data.name);
-
-      }
-
-      catch (error) {
-
+      } catch (error) {
         console.log(error);
+
+        alert("Unable to fetch weather data.");
 
         loadWeather("Kathmandu");
       }
     },
 
-    // ERROR / PERMISSION DENIED
+    // ERROR
     (error) => {
-
       console.log(error);
 
-      if (error.code === 1) {
-
-        alert("Location permission denied.");
+      // Permission denied
+      if (error.code === error.PERMISSION_DENIED) {
+        alert("Please turn ON location permission to get current weather.");
       }
 
+      // Location unavailable
+      else if (error.code === error.POSITION_UNAVAILABLE) {
+        alert("Location service is OFF. Please turn ON device location.");
+      }
+
+      // Timeout
+      else if (error.code === error.TIMEOUT) {
+        alert("Location request timed out. Try again.");
+      }
+
+      // Other errors
       else {
-
-        alert("Unable to get location.");
+        alert("Unable to access your location.");
       }
 
-      // Fallback city
+      // Default city fallback
       loadWeather("Kathmandu");
     },
 
-    // OPTIONS
+    // Options
     {
       enableHighAccuracy: true,
       timeout: 10000,
       maximumAge: 0,
-    }
+    },
   );
 }
 
-// Run Automatically
-getLocationWeather();
+// Run app
+window.addEventListener("load", () => {
+  getLocationWeather();
+});
