@@ -16,7 +16,7 @@ async function loadWeather(city) {
 
     const data = await getWeather(city);
     document.getElementById("errorBox").classList.add("d-none");
-    setBackground(data.weather[0].main);
+    setBackground(data.weather[0].main, data.timezone);
 
     cityName.innerText = `${data.name}, ${data.sys.country}`;
 
@@ -251,9 +251,28 @@ async function loadAQI(lat, lon) {
   status.innerText = levels[aqi];
 }
 
-function setBackground(weatherCondition) {
+function setBackground(weatherCondition, timezoneOffset) {
   document.body.classList.remove("sunny", "cloudy", "rainy", "snow", "night");
 
+  // Get current UTC time
+  const now = new Date();
+
+  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+
+  // Convert to city local time
+  const cityTime = new Date(utc + timezoneOffset * 1000);
+
+  // Get city hour
+  const hour = cityTime.getHours();
+
+  // NIGHT TIME
+  // 6 PM to 5 AM
+  if (hour >= 18 || hour < 5) {
+    document.body.classList.add("night");
+    return;
+  }
+
+  // DAY WEATHER BACKGROUNDS
   const condition = weatherCondition.toLowerCase();
 
   if (condition.includes("clear")) {
@@ -265,7 +284,7 @@ function setBackground(weatherCondition) {
   } else if (condition.includes("snow")) {
     document.body.classList.add("snow");
   } else {
-    document.body.classList.add("night");
+    document.body.classList.add("sunny");
   }
 }
 
