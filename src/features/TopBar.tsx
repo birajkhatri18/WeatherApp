@@ -41,7 +41,7 @@ export function TopBar({
             <CloudSun size={19} />
           </span>
           <span className="font-display text-lg font-semibold tracking-tight text-ink">
-            Weather<span className="text-accent">.</span>
+            Weather
           </span>
         </div>
 
