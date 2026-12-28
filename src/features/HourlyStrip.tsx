@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, Droplet } from "lucide-react";
 import { CardHeader } from "../components/CardHeader";
 import { GlassCard } from "../components/GlassCard";
@@ -46,6 +46,21 @@ export function HourlyStrip({ data, unit }: HourlyStripProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const lineGrad = `hour-line-${uid}`;
   const areaGrad = `hour-area-${uid}`;
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(true);
+
+  const updateArrows = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanLeft(el.scrollLeft > 4);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateArrows();
+    window.addEventListener("resize", updateArrows);
+    return () => window.removeEventListener("resize", updateArrows);
+  }, [updateArrows, points.length]);
 
   if (points.length === 0) return null;
 
@@ -61,11 +76,12 @@ export function HourlyStrip({ data, unit }: HourlyStripProps) {
   const W = points.length * CELL_W;
   const pts = temps.map((t, i) => ({ x: i * CELL_W + CELL_W / 2, y: yFor(t) }));
   const lineD = smoothPath(pts);
-  const last = pts[pts.length - 1];
-  const first = pts[0];
+  // Extend the fill to both edges of the scroll canvas rather than stopping
+  // under the first/last cell's centre, so there is no blank strip on the right.
+  const areaBottom = PLOT_BOTTOM + 14;
   const areaD =
     pts.length > 1
-      ? `${lineD} L ${last.x.toFixed(1)} ${(PLOT_BOTTOM + 14).toFixed(1)} L ${first.x.toFixed(1)} ${(PLOT_BOTTOM + 14).toFixed(1)} Z`
+      ? `${lineD} L ${W.toFixed(1)} ${areaBottom.toFixed(1)} L 0 ${areaBottom.toFixed(1)} Z`
       : "";
 
   const scrollBy = (dir: number) =>
@@ -85,16 +101,18 @@ export function HourlyStrip({ data, unit }: HourlyStripProps) {
               <button
                 type="button"
                 onClick={() => scrollBy(-1)}
+                disabled={!canLeft}
                 aria-label="Scroll to earlier hours"
-                className="grid size-8 place-items-center rounded-full border border-line bg-chip text-muted transition hover:bg-accent/15 hover:text-ink active:scale-95"
+                className="grid size-8 place-items-center rounded-full border border-line bg-chip text-muted transition hover:bg-accent/15 hover:text-ink active:scale-95 disabled:opacity-40 disabled:hover:bg-chip disabled:hover:text-muted disabled:active:scale-100"
               >
                 <ChevronLeft size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollBy(1)}
+                disabled={!canRight}
                 aria-label="Scroll to later hours"
-                className="grid size-8 place-items-center rounded-full border border-line bg-chip text-muted transition hover:bg-accent/15 hover:text-ink active:scale-95"
+                className="grid size-8 place-items-center rounded-full border border-line bg-chip text-muted transition hover:bg-accent/15 hover:text-ink active:scale-95 disabled:opacity-40 disabled:hover:bg-chip disabled:hover:text-muted disabled:active:scale-100"
               >
                 <ChevronRight size={16} />
               </button>
@@ -104,6 +122,10 @@ export function HourlyStrip({ data, unit }: HourlyStripProps) {
 
         <div
           ref={scrollRef}
+          onScroll={updateArrows}
+          tabIndex={0}
+          role="region"
+          aria-label="Hourly forecast for the next 24 hours"
           className="no-scrollbar mt-4 overflow-x-auto overscroll-x-contain"
           style={{ scrollSnapType: "x proximity" }}
         >

@@ -1,4 +1,11 @@
-import { CloudSun, Loader2, LocateFixed, Moon, Sun } from "lucide-react";
+import {
+  CloudSun,
+  Loader2,
+  LocateFixed,
+  Moon,
+  RefreshCw,
+  Sun,
+} from "lucide-react";
 import type { Place } from "../lib/types";
 import { useAppStore } from "../store/useAppStore";
 import { SearchBox } from "./SearchBox";
@@ -7,12 +14,20 @@ interface TopBarProps {
   onSelect: (place: Place) => void;
   onLocate: () => void;
   locating: boolean;
+  onRefresh: () => void;
+  refreshing: boolean;
 }
 
 const iconButton =
   "grid size-10 shrink-0 place-items-center rounded-full border border-line bg-chip text-muted transition hover:bg-accent/15 hover:text-ink active:scale-95 disabled:opacity-60";
 
-export function TopBar({ onSelect, onLocate, locating }: TopBarProps) {
+export function TopBar({
+  onSelect,
+  onLocate,
+  locating,
+  onRefresh,
+  refreshing,
+}: TopBarProps) {
   const unit = useAppStore((s) => s.unit);
   const setUnit = useAppStore((s) => s.setUnit);
   const theme = useAppStore((s) => s.theme);
@@ -35,6 +50,20 @@ export function TopBar({ onSelect, onLocate, locating }: TopBarProps) {
         </div>
 
         <div className="order-2 ml-auto flex items-center gap-1.5 sm:order-3 sm:gap-2">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            aria-label="Refresh weather"
+            title="Refresh weather"
+            className={iconButton}
+          >
+            <RefreshCw
+              size={17}
+              className={refreshing ? "animate-spin text-accent" : ""}
+            />
+          </button>
+
           <button
             type="button"
             onClick={onLocate}

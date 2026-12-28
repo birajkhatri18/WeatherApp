@@ -326,6 +326,15 @@ export function distanceUnit(unit: UnitSystem): string {
   return unit === "metric" ? "km" : "mi";
 }
 
+/** Open-Meteo reports precipitation in millimetres. */
+export function toDisplayPrecip(mm: number, unit: UnitSystem): number {
+  return unit === "metric" ? mm : mm / 25.4;
+}
+
+export function precipUnit(unit: UnitSystem): string {
+  return unit === "metric" ? "mm" : "in";
+}
+
 /* ------------------------------------------------------------------ */
 /* Derived forecast slices                                             */
 /* ------------------------------------------------------------------ */
@@ -351,19 +360,30 @@ export interface DayPoint {
   pop: number;
 }
 
-export function currentHourIndex(data: ForecastResponse): number {
-  const local = cityLocalDate(data.utc_offset_seconds);
+export function currentHourIndex(
+  data: ForecastResponse,
+  nowMs = Date.now(),
+): number {
+  const local = cityLocalDate(data.utc_offset_seconds, nowMs);
   const key = `${local.getUTCFullYear()}-${pad2(local.getUTCMonth() + 1)}-${pad2(
     local.getUTCDate(),
   )}T${pad2(local.getUTCHours())}:00`;
-  const exact = data.hourly.time.indexOf(key);
+  const times = data.hourly.time;
+  if (times.length === 0) return 0;
+  const exact = times.indexOf(key);
   if (exact >= 0) return exact;
-  const next = data.hourly.time.findIndex((t) => t >= key);
-  return next >= 0 ? next : 0;
+  const next = times.findIndex((t) => t >= key);
+  // If the clock is past the forecast window, pin to the last known hour
+  // instead of jumping back to midnight.
+  return next >= 0 ? next : times.length - 1;
 }
 
-export function nextHours(data: ForecastResponse, count = 24): HourPoint[] {
-  const start = currentHourIndex(data);
+export function nextHours(
+  data: ForecastResponse,
+  count = 24,
+  nowMs = Date.now(),
+): HourPoint[] {
+  const start = currentHourIndex(data, nowMs);
   const h = data.hourly;
   const end = Math.min(start + count, h.time.length);
   const out: HourPoint[] = [];
@@ -401,8 +421,11 @@ export interface CurrentExtras {
   uvToday: number;
 }
 
-export function currentExtras(data: ForecastResponse): CurrentExtras {
-  const i = currentHourIndex(data);
+export function currentExtras(
+  data: ForecastResponse,
+  nowMs = Date.now(),
+): CurrentExtras {
+  const i = currentHourIndex(data, nowMs);
   return {
     visibility: data.hourly.visibility?.[i] ?? null,
     dewPoint: data.hourly.dew_point_2m?.[i] ?? null,

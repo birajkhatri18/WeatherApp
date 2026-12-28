@@ -24,15 +24,17 @@ Search any city for current conditions, a true 24-hour forecast, a 7-day outlook
 - **Air quality** — European AQI ring gauge, band label, advice, and PM2.5 / PM10 / NO₂ / O₃ readings
 - **Hourly forecast** — 24 hours starting now, with weather icons, temperatures plotted on a smooth curve, and precipitation probability
 - **7-day forecast** — weekday cards with icons, conditions, a week-relative high/low range bar, and rain chance
-- **Detail tiles** — humidity with dew point, wind speed with direction and gusts, pressure, visibility, UV index, and cloud cover, each with a comfort label and meter where useful
-- **°C / °F toggle** — instant client-side unit conversion (temperature, wind speed, visibility)
+- **Detail tiles** — humidity, dew point, wind speed with direction and gusts, pressure, visibility, UV index, cloud cover, and precipitation (current rate + today's total and chance), each with a comfort label and meter where useful
+- **°C / °F toggle** — instant client-side unit conversion (temperature, wind speed, visibility, precipitation)
 - **Dark / light theme** — persisted and applied before first paint to avoid flashing
 - **Condition-aware accents** — the highlight color shifts with the current weather scene
-- **Saved places & recents** — star any city, switch between saved cities with one click, and revisit recent searches
-- **Smart search** — debounced autocomplete with flags, region names, keyboard navigation, and Enter-to-open
-- **Geolocation** — a locate button (and a silent first-visit attempt) with friendly, toast-based errors
+- **Saved places & recents** — star any city, see a saved-places bar at the top, switch between saved cities with one click, and revisit recent searches
+- **Smart search** — debounced autocomplete with flags, region names, keyboard navigation, Enter-to-open, and a `/` shortcut to focus the search box
+- **Geolocation** — a locate button (and a silent first-visit attempt) with friendly, toast-based errors and a timeout guard so prompts can never hang the app
+- **Share & refresh** — share a city's link (native share sheet on touch devices, copy-link elsewhere) and refresh weather + air quality on demand
+- **Offline aware** — an offline banner appears when connectivity drops, and the last loaded weather stays on screen
 - **Shareable links** — the address bar always reflects the city on screen
-- **Polished states** — bento-shaped loading skeletons, an error panel with retry, and glass toast notifications
+- **Polished states** — bento-shaped loading skeletons, an error panel with retry, a live "updated X ago" caption, and glass toast notifications
 
 ---
 
@@ -93,6 +95,7 @@ npm run dev        # start the Vite dev server
 npm run build      # type-check and create a production build in dist/
 npm run preview    # serve the production build locally
 npm run typecheck  # TypeScript only
+npm test           # run the unit tests (Vitest)
 ```
 
 ---
@@ -114,13 +117,15 @@ WeatherApp/
 │   │   ├── weather.ts         # WMO code mapping, units, bands, sun state
 │   │   ├── format.ts          # clocks, dates, flags, wall-time helpers
 │   │   ├── url.ts             # ?city= read / resolve / write
-│   │   ├── geolocate.ts       # browser geolocation helpers
-│   │   └── motion.ts          # shared Motion variants
+│   │   ├── geolocate.ts       # browser geolocation helpers with timeout guard
+│   │   ├── motion.ts          # shared Motion variants
+│   │   └── __tests__/         # Vitest unit tests for weather/format/url helpers
 │   ├── store/
 │   │   └── useAppStore.ts     # persisted unit, theme, place, favorites, recents
 │   ├── hooks/
 │   │   ├── useWeather.ts      # forecast, air quality, debounced city search
 │   │   ├── useNow.ts          # ticking clock hook
+│   │   ├── useOnline.ts       # online/offline listener
 │   │   └── ...
 │   ├── sky/
 │   │   ├── presets.ts         # sky palettes and per-scene settings

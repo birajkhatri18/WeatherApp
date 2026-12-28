@@ -21,10 +21,11 @@ export function FavoritesBar({ place, onSelect }: FavoritesBarProps) {
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className="no-scrollbar mb-4 flex items-center gap-2 overflow-x-auto pb-1 sm:mb-5 sm:flex-wrap sm:overflow-visible"
+      className="glass-strong no-scrollbar mb-4 flex items-center gap-2 overflow-x-auto rounded-[1.4rem] px-3 py-2 sm:mb-5 sm:flex-wrap sm:overflow-visible"
+      role="group"
       aria-label="Saved places"
     >
-      <span className="mr-1 hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint sm:flex">
+      <span className="mr-1 flex shrink-0 items-center gap-1.5 pl-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
         <Star size={12} /> Saved
       </span>
       <AnimatePresence initial={false}>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Droplets, MapPin, Star, Sun, Wind } from "lucide-react";
+import { Droplets, MapPin, Share2, Star, Sun, Wind } from "lucide-react";
 import { AnimatedNumber } from "../components/AnimatedNumber";
 import { GlassCard } from "../components/GlassCard";
 import { WeatherIcon } from "../components/WeatherIcon";
@@ -31,6 +31,39 @@ interface HeroCardProps {
   unit: UnitSystem;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  onShare: () => void;
+}
+
+const iconButton =
+  "grid size-11 shrink-0 place-items-center rounded-full border border-line bg-chip text-muted transition hover:scale-105 hover:bg-accent/15 hover:text-ink active:scale-95";
+
+/**
+ * Live city clock. Kept as its own component so the one-second tick only
+ * re-renders this paragraph instead of the whole hero card.
+ */
+function CityClock({
+  utcOffsetSeconds,
+  isCurrentLocation,
+}: {
+  utcOffsetSeconds: number;
+  isCurrentLocation?: boolean;
+}) {
+  const now = useNow(1000);
+  const local = cityLocalDate(utcOffsetSeconds, now);
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm tabular-nums text-muted">
+      <span>
+        {formatCityClock(local)}
+        <span className="mx-1.5 text-faint">·</span>
+        {formatCityDate(local)}
+      </span>
+      {isCurrentLocation && (
+        <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+          Your location
+        </span>
+      )}
+    </p>
+  );
 }
 
 function HeroChip({
@@ -54,8 +87,8 @@ export function HeroCard({
   unit,
   isFavorite,
   onToggleFavorite,
+  onShare,
 }: HeroCardProps) {
-  const now = useNow(1000);
   const current = data.current;
   const isDay = current.is_day === 1;
   const info = describeWeather(current.weather_code, isDay);
@@ -63,7 +96,6 @@ export function HeroCard({
   const days = dailyPoints(data);
   const today = days[0];
 
-  const local = cityLocalDate(data.utc_offset_seconds, now);
   const temp = roundTemp(current.temperature_2m, unit);
   const feels = roundTemp(current.apparent_temperature, unit);
   const hi = today ? roundTemp(today.tMax, unit) : temp;
@@ -97,39 +129,44 @@ export function HeroCard({
           <h1 className="mt-1.5 truncate font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             {place.name}
           </h1>
-          <p className="mt-1 text-sm tabular-nums text-muted">
-            {formatCityClock(local)}
-            <span className="mx-1.5 text-faint">·</span>
-            {formatCityDate(local)}
-            {place.isCurrentLocation && (
-              <span className="ml-2 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
-                Your location
-              </span>
-            )}
-          </p>
+          <CityClock
+            utcOffsetSeconds={data.utc_offset_seconds}
+            isCurrentLocation={place.isCurrentLocation}
+          />
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleFavorite}
-          aria-pressed={isFavorite}
-          aria-label={
-            isFavorite
-              ? `Remove ${place.name} from saved places`
-              : `Save ${place.name} to saved places`
-          }
-          title={isFavorite ? "Remove from saved places" : "Save this place"}
-          className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-chip transition hover:scale-105 hover:bg-accent/15 active:scale-95"
-        >
-          <Star
-            size={19}
-            className={
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onShare}
+            aria-label={`Share the weather for ${place.name}`}
+            title="Share this city's weather"
+            className={iconButton}
+          >
+            <Share2 size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            aria-pressed={isFavorite}
+            aria-label={
               isFavorite
-                ? "fill-amber-300 text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.55)]"
-                : "text-muted"
+                ? `Remove ${place.name} from saved places`
+                : `Save ${place.name} to saved places`
             }
-          />
-        </button>
+            title={isFavorite ? "Remove from saved places" : "Save this place"}
+            className={iconButton}
+          >
+            <Star
+              size={19}
+              className={
+                isFavorite
+                  ? "fill-amber-300 text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.55)]"
+                  : "text-muted"
+              }
+            />
+          </button>
+        </div>
       </div>
 
       <div className="relative mt-4 flex flex-1 items-center justify-between gap-2 sm:mt-6">

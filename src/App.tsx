@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { WifiOff } from "lucide-react";
 import { BootSkeleton, ErrorState, WeatherSkeleton } from "./components/Skeletons";
 import { Toast } from "./components/Toast";
 import { AqiCard } from "./features/AqiCard";
@@ -10,8 +12,11 @@ import { HeroCard } from "./features/HeroCard";
 import { HourlyStrip } from "./features/HourlyStrip";
 import { SunArcCard } from "./features/SunArcCard";
 import { TopBar } from "./features/TopBar";
+import { useNow } from "./hooks/useNow";
+import { useOnline } from "./hooks/useOnline";
 import { useForecast } from "./hooks/useWeather";
 import type { ForecastResponse } from "./lib/api";
+import { timeAgo } from "./lib/format";
 import { getBrowserPosition, placeFromCoords } from "./lib/geolocate";
 import { fadeUp, stagger } from "./lib/motion";
 import { DEFAULT_PLACE, type Place } from "./lib/types";
@@ -35,6 +40,7 @@ interface DashboardProps {
   unit: UnitSystem;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  onShare: () => void;
 }
 
 function Dashboard({
@@ -43,6 +49,7 @@ function Dashboard({
   unit,
   isFavorite,
   onToggleFavorite,
+  onShare,
 }: DashboardProps) {
   return (
     <motion.div
@@ -58,6 +65,7 @@ function Dashboard({
           unit={unit}
           isFavorite={isFavorite}
           onToggleFavorite={onToggleFavorite}
+          onShare={onShare}
         />
       </motion.div>
 
@@ -84,6 +92,38 @@ function Dashboard({
   );
 }
 
+/** "Updated 2 min ago" caption that ticks on its own. */
+function UpdatedLabel({ updatedAt }: { updatedAt: number }) {
+  const now = useNow(30_000);
+  if (!updatedAt) return null;
+  return (
+    <span className="flex items-center gap-2">
+      <span aria-hidden="true" className="text-faint">
+        ·
+      </span>
+      <span>Updated {timeAgo(updatedAt, now)}</span>
+    </span>
+  );
+}
+
+function copyTextFallback(text: string): boolean {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const unit = useAppStore((s) => s.unit);
   const theme = useAppStore((s) => s.theme);
@@ -94,6 +134,16 @@ export default function App() {
   /** The city currently on screen. Null until the boot resolver finishes. */
   const [activePlace, setActivePlace] = useState<Place | null>(null);
   const [locating, setLocating] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const online = useOnline();
+  const queryClient = useQueryClient();
+
+  /**
+   * Set as soon as the user picks a city or presses locate. The boot resolver
+   * checks this after every await so a slow geolocation or URL lookup can
+   * never overwrite an explicit choice.
+   */
+  const explicitChoiceRef = useRef(false);
 
   const activeId = activePlace?.id ?? "";
   const isFavorite = useAppStore((s) =>
@@ -104,6 +154,7 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    const stale = () => cancelled || explicitChoiceRef.current;
 
     async function boot(): Promise<void> {
       const param = readCityParam();
@@ -111,7 +162,7 @@ export default function App() {
       if (param) {
         try {
           const found = await resolveCityParam(param);
-          if (cancelled) return;
+          if (stale()) return;
           if (found) {
             setPlace(found);
             writeCityToUrl(found);
@@ -123,10 +174,10 @@ export default function App() {
             "error",
           );
         } catch {
-          if (cancelled) return;
+          if (stale()) return;
           showToast("Location search is unavailable right now.", "error");
         }
-        if (cancelled) return;
+        if (stale()) return;
       }
 
       const saved = useAppStore.getState().place;
@@ -138,20 +189,20 @@ export default function App() {
 
       try {
         const pos = await getBrowserPosition(7000);
-        if (cancelled) return;
+        if (stale()) return;
         const here = await placeFromCoords(
           pos.coords.latitude,
           pos.coords.longitude,
         );
-        if (cancelled) return;
+        if (stale()) return;
         setPlace(here);
         writeCityToUrl(here);
         setActivePlace(here);
         return;
       } catch {
-        /* permission denied, unavailable or timed out — fall through */
+        /* permission denied, denied prompt, unavailable or timed out */
       }
-      if (cancelled) return;
+      if (stale()) return;
 
       setPlace(DEFAULT_PLACE);
       writeCityToUrl(DEFAULT_PLACE);
@@ -168,6 +219,7 @@ export default function App() {
 
   const selectPlace = useCallback(
     (place: Place) => {
+      explicitChoiceRef.current = true;
       setPlace(place);
       writeCityToUrl(place);
       setActivePlace(place);
@@ -177,6 +229,7 @@ export default function App() {
 
   const handleLocate = useCallback(async () => {
     if (locating) return;
+    explicitChoiceRef.current = true;
     setLocating(true);
     try {
       const pos = await getBrowserPosition(9000);
@@ -213,6 +266,10 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", theme === "light" ? "#dbeafe" : "#0a1630");
+    }
   }, [theme]);
 
   const forecast = useForecast(activePlace);
@@ -234,6 +291,75 @@ export default function App() {
     document.documentElement.style.setProperty("--c-accent-raw", accent);
   }, [accent]);
 
+  /* ---------------- actions ---------------- */
+
+  const handleRefresh = useCallback(async () => {
+    if (!activePlace || refreshing) return;
+    setRefreshing(true);
+    try {
+      const result = await forecast.refetch();
+      if (result.isError) {
+        showToast(
+          "Couldn't refresh the weather. Check your connection and try again.",
+          "error",
+        );
+      }
+      // Air quality lives in its own query (owned by the AQI card), so nudge
+      // it here too when the user asks for fresh data.
+      void queryClient.invalidateQueries({
+        queryKey: ["air", activePlace.id],
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [activePlace, refreshing, forecast, queryClient, showToast]);
+
+  const handleShare = useCallback(async () => {
+    if (!activePlace) return;
+    const url = window.location.href;
+    const shareData: ShareData = {
+      title: `Weather in ${activePlace.name}`,
+      text: `Current weather in ${activePlace.name}`,
+      url,
+    };
+    const nav = navigator as Navigator & {
+      share?: (data: ShareData) => Promise<void>;
+    };
+    const preferNativeShare =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    if (preferNativeShare && typeof nav.share === "function") {
+      try {
+        await nav.share(shareData);
+        return;
+      } catch (err) {
+        // User dismissed the share sheet — do nothing else.
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        /* otherwise fall back to copying the link */
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied — share this weather with anyone", "success");
+        return;
+      }
+    } catch {
+      /* insecure context or permission issue — try the legacy path */
+    }
+
+    if (copyTextFallback(url)) {
+      showToast("Link copied — share this weather with anyone", "success");
+    } else {
+      showToast(
+        "Couldn't copy the link — copy it from the address bar instead.",
+        "error",
+      );
+    }
+  }, [activePlace, showToast]);
+
   /* ---------------- render ---------------- */
 
   const data = forecast.data;
@@ -247,9 +373,31 @@ export default function App() {
           onSelect={selectPlace}
           onLocate={() => void handleLocate()}
           locating={locating}
+          onRefresh={() => void handleRefresh()}
+          refreshing={refreshing || forecast.isFetching}
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-6 pt-4 sm:px-6 sm:pt-6">
+          <AnimatePresence>
+            {!online && (
+              <motion.div
+                key="offline"
+                role="status"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={FADE}
+                className="glass-strong mb-4 flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-center text-sm font-medium text-ink"
+              >
+                <WifiOff size={15} className="shrink-0 text-amber-400" />
+                <span>
+                  You're offline — showing the last loaded weather. It will
+                  refresh when you're back online.
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <AnimatePresence mode="wait">
             {!activePlace ? (
               <motion.div
@@ -261,17 +409,7 @@ export default function App() {
               >
                 <BootSkeleton />
               </motion.div>
-            ) : forecast.isPending ? (
-              <motion.div
-                key="loading"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                transition={FADE}
-              >
-                <WeatherSkeleton />
-              </motion.div>
-            ) : forecast.isError || !data ? (
+            ) : !data && forecast.isError ? (
               <motion.div
                 key="error"
                 initial={{ opacity: 0, y: 10 }}
@@ -281,9 +419,19 @@ export default function App() {
               >
                 <ErrorState
                   placeName={activePlace.name}
-                  onRetry={() => void forecast.refetch()}
-                  retrying={forecast.isFetching}
+                  onRetry={() => void handleRefresh()}
+                  retrying={refreshing || forecast.isFetching}
                 />
+              </motion.div>
+            ) : !data ? (
+              <motion.div
+                key="loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                transition={FADE}
+              >
+                <WeatherSkeleton />
               </motion.div>
             ) : (
               <motion.div
@@ -300,24 +448,28 @@ export default function App() {
                   unit={unit}
                   isFavorite={isFavorite}
                   onToggleFavorite={handleToggleFavorite}
+                  onShare={() => void handleShare()}
                 />
               </motion.div>
             )}
           </AnimatePresence>
         </main>
 
-        <footer className="relative z-10 px-4 pb-6 pt-1 text-center text-xs leading-relaxed text-faint">
-          <p>
-            Weather &amp; air quality data by{" "}
-            <a
-              href="https://open-meteo.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-muted underline decoration-line underline-offset-2 transition hover:text-ink"
-            >
-              Open-Meteo
-            </a>{" "}
-            · Free and keyless · Built with React
+        <footer className="relative z-10 flex justify-center px-4 pb-5 pt-1">
+          <p className="glass-strong inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full px-4 py-2 text-center text-[11px] leading-relaxed text-muted sm:text-xs">
+            <span>
+              Weather &amp; air quality by{" "}
+              <a
+                href="https://open-meteo.com/"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-ink underline decoration-line underline-offset-2 transition hover:text-accent"
+              >
+                Open-Meteo
+              </a>
+            </span>
+            <UpdatedLabel updatedAt={data ? forecast.dataUpdatedAt : 0} />
+            <span className="hidden sm:inline">· Built with React</span>
           </p>
         </footer>
       </div>

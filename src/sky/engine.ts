@@ -702,6 +702,12 @@ export function createSkyEngine(
     spawnPuff(e.clientX, e.clientY);
   }
 
+  // Touch and pen pointers never fire "pointerleave", so release the wind
+  // field when the finger lifts instead of parting clouds forever.
+  function onPointerEnd(e: PointerEvent): void {
+    if (e.pointerType !== "mouse") pointer.active = false;
+  }
+
   function onMotionChange(): void {
     reduced = motionQuery.matches;
     if (reduced) {
@@ -713,8 +719,12 @@ export function createSkyEngine(
   }
 
   function onVisibility(): void {
-    if (document.hidden) stop();
-    else start();
+    if (document.hidden) {
+      pointer.active = false;
+      stop();
+    } else {
+      start();
+    }
   }
 
   function destroy(): void {
@@ -723,6 +733,8 @@ export function createSkyEngine(
     window.removeEventListener("resize", resize);
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerdown", onPointerDown);
+    window.removeEventListener("pointerup", onPointerEnd);
+    window.removeEventListener("pointercancel", onPointerEnd);
     window.removeEventListener("blur", onPointerLeave);
     document.documentElement.removeEventListener("pointerleave", onPointerLeave);
     document.removeEventListener("visibilitychange", onVisibility);
@@ -732,6 +744,8 @@ export function createSkyEngine(
   window.addEventListener("resize", resize);
   window.addEventListener("pointermove", onPointerMove, { passive: true });
   window.addEventListener("pointerdown", onPointerDown, { passive: true });
+  window.addEventListener("pointerup", onPointerEnd, { passive: true });
+  window.addEventListener("pointercancel", onPointerEnd, { passive: true });
   window.addEventListener("blur", onPointerLeave);
   document.documentElement.addEventListener("pointerleave", onPointerLeave);
   document.addEventListener("visibilitychange", onVisibility);
