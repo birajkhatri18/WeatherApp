@@ -8,6 +8,8 @@ import {
   Eye,
   Gauge,
   Sun,
+  Thermometer,
+  Umbrella,
   Wind,
 } from "lucide-react";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -18,11 +20,14 @@ import { fadeUp, staggerFast } from "../lib/motion";
 import {
   cloudLabel,
   currentExtras,
+  dewComfort,
   humidityComfort,
+  precipUnit,
   pressureLabel,
   roundTemp,
   speedUnit,
   toDisplayDistance,
+  toDisplayPrecip,
   toDisplaySpeed,
   uvBand,
   visibilityLabel,
@@ -103,10 +108,18 @@ export function DetailCards({ data, unit }: DetailCardsProps) {
   const visValue =
     visMeters === null ? null : toDisplayDistance(visMeters, unit);
 
+  const pUnit = precipUnit(unit);
+  const precipNow = toDisplayPrecip(cur.precipitation ?? 0, unit);
+  const precipToday = toDisplayPrecip(data.daily.precipitation_sum?.[0] ?? 0, unit);
+  const precipDecimals = unit === "metric" ? 1 : 2;
+  const todayPop = Math.round(
+    clamp(data.daily.precipitation_probability_max?.[0] ?? 0, 0, 100),
+  );
+
   return (
     <motion.div
       variants={staggerFast}
-      className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6"
+      className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4"
     >
       <Stat
         icon={Droplets}
@@ -115,11 +128,21 @@ export function DetailCards({ data, unit }: DetailCardsProps) {
         suffix="%"
         barPct={humidity}
         barColor="#38bdf8"
-        sub={
-          dew !== null
-            ? `${humidityComfort(humidity)} · dew point ${roundTemp(dew, unit)}°`
-            : humidityComfort(humidity)
+        sub={humidityComfort(humidity)}
+      />
+
+      <Stat
+        icon={Thermometer}
+        label="Dew point"
+        value={
+          dew === null ? (
+            "—"
+          ) : (
+            <AnimatedNumber value={roundTemp(dew, unit)} />
+          )
         }
+        suffix={dew === null ? undefined : "°"}
+        sub={dew === null ? "Not reported" : dewComfort(dew)}
       />
 
       <Stat
@@ -197,6 +220,24 @@ export function DetailCards({ data, unit }: DetailCardsProps) {
         barPct={clouds}
         barColor="#cbd5e1"
         sub={cloudLabel(clouds)}
+      />
+
+      <Stat
+        icon={Umbrella}
+        label="Precipitation"
+        value={<AnimatedNumber value={precipNow} decimals={precipDecimals} />}
+        suffix={pUnit}
+        barPct={todayPop}
+        barColor="#38bdf8"
+        sub={
+          <>
+            Today{" "}
+            <span className="font-medium text-ink">
+              {precipToday.toFixed(precipDecimals)} {pUnit}
+            </span>{" "}
+            · {todayPop}% chance
+          </>
+        }
       />
     </motion.div>
   );

@@ -66,6 +66,19 @@ export function formatCityDate(localShifted: Date): string {
   }).format(localShifted);
 }
 
+/** Short relative label for "last updated" captions. */
+export function timeAgo(fromMs: number, nowMs = Date.now()): string {
+  if (!fromMs || fromMs > nowMs) return "just now";
+  const seconds = Math.round((nowMs - fromMs) / 1000);
+  if (seconds < 45) return "just now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${Math.max(1, minutes)} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
 export function durationLabel(totalMinutes: number): string {
   const m = Math.max(0, Math.round(totalMinutes));
   const h = Math.floor(m / 60);

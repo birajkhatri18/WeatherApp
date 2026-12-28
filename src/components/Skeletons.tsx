@@ -167,8 +167,8 @@ export function WeatherSkeleton() {
       </GlassCard>
 
       {/* Detail tiles */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:col-span-12 xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:col-span-12">
+        {Array.from({ length: 8 }, (_, i) => (
           <GlassCard
             key={i}
             interactive={false}

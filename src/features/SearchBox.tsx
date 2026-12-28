@@ -43,9 +43,19 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
   const geo = useCitySearch(q);
 
   const results = useMemo(() => {
-    if (!searching || geo.debounced.length < 2) return [];
+    // `keepPreviousData` keeps the last query's list mounted while the next
+    // one loads. Treat that as a loading state instead of showing clickable
+    // cities that no longer match what's typed.
+    if (
+      !searching ||
+      geo.debounced.length < 2 ||
+      q !== geo.debounced ||
+      geo.isPlaceholderData
+    ) {
+      return [];
+    }
     return geo.data ?? [];
-  }, [searching, geo.debounced, geo.data]);
+  }, [searching, q, geo.debounced, geo.isPlaceholderData, geo.data]);
 
   const loading =
     searching && (q !== geo.debounced || geo.isFetching || geo.isPending);
@@ -57,6 +67,28 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
   useEffect(() => {
     setActive(-1);
   }, [q, open]);
+
+  // Press "/" anywhere outside a text field to jump into the search box.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (t.tagName === "INPUT" ||
+          t.tagName === "TEXTAREA" ||
+          t.tagName === "SELECT" ||
+          t.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      inputRef.current?.focus();
+      setOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Close when clicking outside.
   useEffect(() => {
@@ -146,9 +178,11 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
           aria-expanded={expanded}
           aria-controls={LISTBOX_ID}
           aria-autocomplete="list"
+          aria-keyshortcuts="/"
           aria-activedescendant={active >= 0 ? optionId(active) : undefined}
           autoComplete="off"
           spellCheck={false}
+          title="Search for a city (press /)"
           placeholder="Search city…"
           value={query}
           onChange={(e) => {
@@ -159,7 +193,7 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
           onKeyDown={onKeyDown}
           className="h-11 w-full rounded-2xl border border-line bg-chip pl-10 pr-9 text-sm font-medium text-ink outline-none transition placeholder:font-normal placeholder:text-faint focus:border-accent/60 focus:bg-chip"
         />
-        {query.length > 0 && (
+        {query.length > 0 ? (
           <button
             type="button"
             aria-label="Clear search"
@@ -172,6 +206,13 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
           >
             <X size={14} />
           </button>
+        ) : (
+          <kbd
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded-md border border-line bg-chip px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-none text-faint sm:inline-flex"
+          >
+            /
+          </kbd>
         )}
       </div>
 
