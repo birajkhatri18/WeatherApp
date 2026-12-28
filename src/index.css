@@ -1,0 +1,440 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Outfit", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-accent: var(--c-accent);
+  --color-line: var(--c-line);
+  --color-chip: var(--c-chip);
+  --color-contrast: var(--c-contrast);
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme tokens                                                        */
+/* ------------------------------------------------------------------ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-ink: #f4f8ff;
+  --c-muted: rgba(226, 236, 255, 0.74);
+  --c-faint: rgba(226, 236, 255, 0.5);
+  --c-contrast: #08152b;
+  --c-accent-raw: #7cc4ff;
+  --c-accent: var(--c-accent-raw);
+  --c-line: rgba(255, 255, 255, 0.15);
+  --c-chip: rgba(255, 255, 255, 0.075);
+
+  --glass-bg: rgba(9, 18, 40, 0.32);
+  --glass-hover: rgba(14, 26, 54, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.15);
+  --glass-shadow:
+    0 28px 60px -28px rgba(2, 8, 24, 0.7), 0 2px 10px rgba(2, 8, 24, 0.22);
+  --spot: rgba(255, 255, 255, 0.11);
+
+  --strong-bg: rgba(10, 20, 40, 0.62);
+  --strong-border: rgba(255, 255, 255, 0.17);
+  --popover-shadow: 0 24px 60px -18px rgba(2, 6, 20, 0.75);
+
+  --track: rgba(255, 255, 255, 0.14);
+  --skeleton: rgba(255, 255, 255, 0.09);
+  --skeleton-hi: rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --c-ink: #0a1628;
+  --c-muted: rgba(10, 22, 40, 0.72);
+  --c-faint: rgba(10, 22, 40, 0.5);
+  --c-contrast: #ffffff;
+  --c-accent: color-mix(in oklab, var(--c-accent-raw), #0a1628 28%);
+  --c-line: rgba(10, 22, 40, 0.11);
+  --c-chip: rgba(10, 22, 40, 0.055);
+
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-hover: rgba(255, 255, 255, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-shadow:
+    0 28px 60px -30px rgba(8, 24, 52, 0.5), 0 2px 10px rgba(8, 24, 52, 0.12);
+  --spot: rgba(255, 255, 255, 0.6);
+
+  --strong-bg: rgba(255, 255, 255, 0.82);
+  --strong-border: rgba(255, 255, 255, 0.95);
+  --popover-shadow: 0 24px 60px -22px rgba(8, 24, 52, 0.4);
+
+  --track: rgba(10, 22, 40, 0.12);
+  --skeleton: rgba(255, 255, 255, 0.42);
+  --skeleton-hi: rgba(255, 255, 255, 0.85);
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
+html {
+  min-height: 100%;
+  background: #05070f;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  color: var(--c-ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--c-accent) 45%, transparent);
+}
+
+a {
+  color: inherit;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Glass surfaces                                                      */
+/* ------------------------------------------------------------------ */
+
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-highlight);
+  border-radius: 1.75rem;
+}
+
+.glass-strong {
+  background: var(--strong-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--strong-border);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-highlight);
+}
+
+.glass-interactive {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.glass-interactive:hover {
+  background: var(--glass-hover);
+}
+
+/* Pointer-following spotlight sheen */
+.glass-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    440px circle at var(--mx, 50%) var(--my, 0%),
+    var(--spot),
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.glass-interactive:hover::before {
+  opacity: 1;
+}
+
+.glass-tilt {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg)) translateZ(0);
+}
+
+/* Inner tiles (no extra backdrop blur: keeps things fast) */
+.tile {
+  background: var(--c-chip);
+  border: 1px solid color-mix(in oklab, var(--c-line) 80%, transparent);
+  border-radius: 1.1rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Skeleton shimmer                                                    */
+/* ------------------------------------------------------------------ */
+
+.skeleton {
+  border-radius: 999px;
+  background: linear-gradient(
+    100deg,
+    var(--skeleton) 28%,
+    var(--skeleton-hi) 50%,
+    var(--skeleton) 72%
+  );
+  background-size: 220% 100%;
+  animation: shimmer 1.7s linear infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes                                                           */
+/* ------------------------------------------------------------------ */
+
+@keyframes shimmer {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -90% 0;
+  }
+}
+
+@keyframes wx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wx-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes wx-drift {
+  0%,
+  100% {
+    transform: translateX(-2.5px);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+
+@keyframes wx-drift-back {
+  0%,
+  100% {
+    transform: translateX(3px);
+  }
+  50% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes wx-drop {
+  0% {
+    transform: translateY(-5px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+
+@keyframes wx-snow {
+  0% {
+    transform: translateY(-4px) rotate(0deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(20px) rotate(140deg);
+    opacity: 0;
+  }
+}
+
+@keyframes wx-fog {
+  0%,
+  100% {
+    transform: translateX(-4px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateX(4px);
+    opacity: 0.95;
+  }
+}
+
+@keyframes wx-bolt {
+  0%,
+  18%,
+  30%,
+  100% {
+    opacity: 0.25;
+  }
+  20%,
+  26% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 0.5;
+  }
+  38% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes wx-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes soft-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Animated weather-icon helpers */
+.wx-anim {
+  overflow: visible;
+}
+
+.wx-spin {
+  animation: wx-spin 14s linear infinite;
+}
+
+.wx-pulse {
+  animation: wx-pulse 4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wx-drift {
+  animation: wx-drift 5s ease-in-out infinite;
+}
+
+.wx-drift-back {
+  animation: wx-drift-back 6.5s ease-in-out infinite;
+}
+
+.wx-drop {
+  animation: wx-drop 1.25s linear infinite;
+}
+
+.wx-snow {
+  animation: wx-snow 2.6s linear infinite;
+}
+
+.wx-fog {
+  animation: wx-fog 3.6s ease-in-out infinite;
+}
+
+.wx-bolt {
+  animation: wx-bolt 2.6s ease-in-out infinite;
+}
+
+.wx-twinkle {
+  animation: wx-twinkle 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-soft-bounce {
+  animation: soft-bounce 1.6s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 1s linear infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                      */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .wx-anim * {
+    animation: none !important;
+  }
+
+  .wx-drop,
+  .wx-snow {
+    opacity: 0.9;
+  }
+}
