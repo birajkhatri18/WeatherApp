@@ -469,7 +469,7 @@ export default function App() {
               </a>
             </span>
             <UpdatedLabel updatedAt={data ? forecast.dataUpdatedAt : 0} />
-            <span className="hidden sm:inline">· Built with React</span>
+            <span className="hidden sm:inline"></span>
           </p>
         </footer>
       </div>
