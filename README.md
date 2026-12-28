@@ -1,209 +1,150 @@
-# 🌦️ Weather Dashboard App
+# Weather
 
-A modern and responsive Weather Dashboard built using **HTML, CSS, JavaScript, Bootstrap, and OpenWeather API**. The application provides real-time weather information, hourly forecasts, air quality data, favorite city management, recent searches, and a beautiful glassmorphism user interface.
+A modern weather dashboard with a living, interactive sky. Built with **React 19**, **TypeScript**, **Tailwind CSS v4**, **TanStack Query**, **Zustand**, and **Motion** — powered by free, keyless weather data from Open-Meteo.
 
----
-
-## 🚀 Features
-
-### 🌍 Real-Time Weather Data
-
-* Search weather by city name
-* Current temperature
-* Weather condition
-* Dynamic weather icons
-* Country and city information
-
-### ⏰ Local City Time
-
-* Displays the current local time of the searched city
-* Automatically updates every second
-
-### 💧 Weather Details
-
-* Humidity indicator with circular progress ring
-* Wind speed indicator with circular progress ring
-* Atmospheric pressure
-* Visibility information
-
-### 🌅 Sunrise & Sunset
-
-* Displays accurate sunrise and sunset times
-* Adjusted according to the city's timezone
-
-### 🌬️ Air Quality Index (AQI)
-
-* Real-time AQI information
-* AQI status classification:
-
-  * Good
-  * Fair
-  * Moderate
-  * Poor
-  * Very Poor
-
-### 📅 Forecasts
-
-#### 24 Hour Forecast
-
-* Horizontal scrollable forecast cards
-* Mobile-friendly swipe experience
-
-#### 5 Day Forecast
-
-* Daily weather predictions
-* Responsive card-based design
-
-### ⭐ Favorite Cities
-
-* Save frequently searched cities
-* One-click weather access
-* Remove cities from favorites
-
-### 🔍 Smart Search System
-
-* Recent search history
-* Search dropdown suggestions
-* Quick city selection
-* Clear input button
-
-### 🎨 Modern UI/UX
-
-* Glassmorphism design
-* Animated weather icons
-* Smooth transitions
-* Hover effects
-* Responsive layouts
-* Mobile-first experience
-
-### 🌈 Dynamic Weather Backgrounds
-
-Background changes automatically according to weather conditions:
-
-* Sunny
-* Cloudy
-* Rainy
-* Snowy
-* Night
+Search any city for current conditions, a true 24-hour forecast, a 7-day outlook, air quality, sunrise/sunset, and more. The whole interface sits on a Canvas 2D sky that reacts to the weather and to your pointer.
 
 ---
 
-## 🛠️ Technologies Used
+## Features
 
-### Frontend
+### Interactive Canvas 2D sky
 
-* HTML5
-* CSS3
-* JavaScript (ES6)
+- Layered parallax clouds that drift and part around the cursor
+- Click or tap the sky to puff a cloud
+- Weather presets that cross-fade with the forecast: clear, partly cloudy, overcast, fog, rain, snow, and thunderstorm (day and night variants)
+- Sun, moon, twinkling stars, shooting stars, fog banks, rain streaks, swaying snowflakes, and double-pulse lightning
+- Performance guards: capped device pixel ratio, reduced particle counts on low-core devices, animation paused while the tab is hidden
+- Respects `prefers-reduced-motion` with a single static, fully painted sky frame
 
-### UI Framework
+### Weather dashboard
 
-* Bootstrap 5
-
-### Icons
-
-* Bootstrap Icons
-
-### Fonts
-
-* Google Fonts (Inter)
-
-### APIs
-
-* OpenWeather Current Weather API
-* OpenWeather Forecast API
-* OpenWeather Air Pollution API
-
-### Browser Storage
-
-* Local Storage API
-
-  * Favorite Cities
-  * Recent Searches
+- **Current conditions** — large animated temperature, condition label, feels-like, today's high/low, animated SVG weather icon, and a live local clock for the city
+- **Sun & daylight** — SVG sun-path arc with sunrise/sunset times, progress, and a countdown to the next event
+- **Air quality** — European AQI ring gauge, band label, advice, and PM2.5 / PM10 / NO₂ / O₃ readings
+- **Hourly forecast** — 24 hours starting now, with weather icons, temperatures plotted on a smooth curve, and precipitation probability
+- **7-day forecast** — weekday cards with icons, conditions, a week-relative high/low range bar, and rain chance
+- **Detail tiles** — humidity with dew point, wind speed with direction and gusts, pressure, visibility, UV index, and cloud cover, each with a comfort label and meter where useful
+- **°C / °F toggle** — instant client-side unit conversion (temperature, wind speed, visibility)
+- **Dark / light theme** — persisted and applied before first paint to avoid flashing
+- **Condition-aware accents** — the highlight color shifts with the current weather scene
+- **Saved places & recents** — star any city, switch between saved cities with one click, and revisit recent searches
+- **Smart search** — debounced autocomplete with flags, region names, keyboard navigation, and Enter-to-open
+- **Geolocation** — a locate button (and a silent first-visit attempt) with friendly, toast-based errors
+- **Shareable links** — the address bar always reflects the city on screen
+- **Polished states** — bento-shaped loading skeletons, an error panel with retry, and glass toast notifications
 
 ---
 
-## 📂 Project Structure
+## Shareable city links
+
+Open the app with a `?city=` query parameter to jump straight to a city:
 
 ```text
-weather-app/
-│
-├── index.html
-│
-├── css/
-│   ├── style.css
-│   └── responsive.css
-│
-├── js/
-│   ├── api.js
-│   ├── app.js
-│   ├── forecast.js
-│   ├── location.js
-│   └── theme.js
-│
-└── assets/
+https://your-deployment.example/?city=Kathmandu&country=NP
+https://your-deployment.example/?city=London
 ```
 
-## 📱 Responsive Design
-
-The application is fully responsive and optimized for:
-
-* Desktop
-* Laptop
-* Tablet
-* Mobile Devices
-
-Features include:
-
-* Horizontal swipe forecasts on mobile
-* Responsive weather cards
-* Adaptive search interface
-* Touch-friendly controls
+- `city` is the city name; optional `country` is an ISO 3166-1 alpha-2 code that disambiguates places with the same name.
+- Switching cities updates the URL in place with `history.replaceState` (no extra history entries), so copying the address always shares what you are looking at.
+- On load, the city is resolved in this order:
+  1. The `?city=` parameter (if it can't be found, a toast explains and the next source is used)
+  2. The last visited city (saved locally)
+  3. Browser geolocation (silent, short timeout)
+  4. Kathmandu as the default
+- When the active city came from "use my current location", the `city`/`country` parameters are omitted so the link stays generic.
 
 ---
 
-## 🔑 API Configuration
+## Tech stack
 
-Create an API key from OpenWeather and add it to:
+| Layer | Choice |
+| --- | --- |
+| UI | React 19, TypeScript |
+| Build | Vite 8 |
+| Styling | Tailwind CSS v4, custom glassmorphism tokens and keyframes in `src/index.css` |
+| Data fetching | TanStack Query v5 |
+| Client state | Zustand (persisted to `localStorage` under `weatherapp:v2`) |
+| Animation | Motion (React) + CSS animations for SVG weather icons |
+| Icons | Lucide React |
+| Sky rendering | Hand-written Canvas 2D engine (no canvas libraries) |
+| Fonts | Outfit (display) and Inter (text) via Google Fonts |
 
-```javascript
-const API_KEY = "YOUR_API_KEY";
+### Data sources
+
+No API keys or environment variables are needed.
+
+- **Forecast** — [Open-Meteo](https://open-meteo.com/) forecast API (current, hourly, daily)
+- **Air quality** — Open-Meteo air quality API (European AQI and pollutants)
+- **City search** — Open-Meteo geocoding API
+- **Reverse geocoding** (for "My location") — [BigDataCloud](https://www.bigdatacloud.net/) client-side reverse geocode API
+
+Air quality uses the European AQI scale: Good (≤20), Fair (≤40), Moderate (≤60), Poor (≤80), Very poor (≤100), Extremely poor (>100).
+
+---
+
+## Getting started
+
+Requires Node.js 20.19+ (or 22.12+) and npm.
+
+```bash
+npm install
+npm run dev        # start the Vite dev server
+npm run build      # type-check and create a production build in dist/
+npm run preview    # serve the production build locally
+npm run typecheck  # TypeScript only
 ```
 
 ---
 
-## 💡 Key Learning Outcomes
+## Project structure
 
-This project helped me practice:
-
-* API Integration
-* Asynchronous JavaScript (Async/Await)
-* DOM Manipulation
-* Local Storage
-* Responsive Web Design
-* CSS Glassmorphism Effects
-* Dynamic UI Updates
-* Error Handling
-* Modern JavaScript Development
+```text
+WeatherApp/
+├── index.html                 # Vite entry, fonts, pre-paint theme script
+├── public/
+│   └── favicon.svg
+├── src/
+│   ├── main.tsx               # React root, QueryClient, MotionConfig
+│   ├── App.tsx                # boot resolver, sky/accent wiring, dashboard layout
+│   ├── index.css              # theme tokens, glass surfaces, keyframes
+│   ├── lib/
+│   │   ├── api.ts             # Open-Meteo + reverse geocoding requests
+│   │   ├── types.ts           # Place / forecast / air quality types
+│   │   ├── weather.ts         # WMO code mapping, units, bands, sun state
+│   │   ├── format.ts          # clocks, dates, flags, wall-time helpers
+│   │   ├── url.ts             # ?city= read / resolve / write
+│   │   ├── geolocate.ts       # browser geolocation helpers
+│   │   └── motion.ts          # shared Motion variants
+│   ├── store/
+│   │   └── useAppStore.ts     # persisted unit, theme, place, favorites, recents
+│   ├── hooks/
+│   │   ├── useWeather.ts      # forecast, air quality, debounced city search
+│   │   ├── useNow.ts          # ticking clock hook
+│   │   └── ...
+│   ├── sky/
+│   │   ├── presets.ts         # sky palettes and per-scene settings
+│   │   ├── sprites.ts         # pre-rendered cloud, moon, and fog sprites
+│   │   ├── engine.ts          # Canvas 2D simulation + renderer
+│   │   └── SkyScene.tsx       # React wrapper for the engine
+│   ├── components/            # GlassCard, AnimatedNumber, WeatherIcon, Toast, Skeletons…
+│   └── features/              # TopBar, SearchBox, HeroCard, HourlyStrip, DailyStrip…
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
+```
 
 ---
 
-## 🎯 Future Improvements
+## Notes
 
-* Geolocation Weather Detection
-* Weather Alerts
-* Radar Maps
-* Weather Charts
-* Multi-language Support
-* PWA (Progressive Web App)
-* Offline Support
-* Weather Notifications
+- Hourly and daily times come back from Open-Meteo as local wall-clock strings for the selected city; the app formats them with `timeZone: "UTC"` on shifted dates so labels always match the city's local clock rather than the visitor's.
+- Forecast and air quality queries are cached for 10 and 15 minutes respectively and refetch in the background; unit switching never triggers a network request.
+- Reduced-motion users get static SVG weather icons, no card tilt, instant numbers, and a single static sky frame.
+- No PWA / service worker is included by design.
 
 ---
 
-## 👨‍💻 Author
+## Credits
 
-Developed as a portfolio project to demonstrate modern front-end development skills, API integration, responsive design principles, and user-focused interface design.
-
-⭐ If you found this project interesting, feel free to star the repository and provide feedback.
-
+Weather, air quality, and geocoding data by [Open-Meteo](https://open-meteo.com/). Reverse geocoding by [BigDataCloud](https://www.bigdatacloud.net/).
