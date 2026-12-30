@@ -5,7 +5,7 @@ import { GlassCard } from "../components/GlassCard";
 import { useNow } from "../hooks/useNow";
 import type { ForecastResponse } from "../lib/api";
 import { durationLabel } from "../lib/format";
-import { sunState } from "../lib/weather";
+import { localDayIndex, sunState } from "../lib/weather";
 
 const R = 120;
 const CX = 140;
@@ -17,11 +17,17 @@ export function SunArcCard({ data }: { data: ForecastResponse }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const gradId = `sun-arc-${uid}`;
 
+  // Follow the city's current local date so the card stays correct when the
+  // session crosses midnight, and use tomorrow's actual sunrise for the
+  // after-sunset countdown when it's available.
+  const dayIdx = localDayIndex(data, data.utc_offset_seconds, now);
+  const activeDay = dayIdx >= 0 ? dayIdx : 0;
   const state = sunState(
-    data.daily.sunrise?.[0],
-    data.daily.sunset?.[0],
+    data.daily.sunrise?.[activeDay],
+    data.daily.sunset?.[activeDay],
     data.utc_offset_seconds,
     now,
+    dayIdx >= 0 ? data.daily.sunrise?.[dayIdx + 1] : undefined,
   );
 
   const progress = Math.min(1, Math.max(0, state.progress));

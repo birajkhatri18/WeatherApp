@@ -22,6 +22,7 @@ import {
   currentExtras,
   dewComfort,
   humidityComfort,
+  localDayIndex,
   precipUnit,
   pressureLabel,
   roundTemp,
@@ -110,10 +111,15 @@ export function DetailCards({ data, unit }: DetailCardsProps) {
 
   const pUnit = precipUnit(unit);
   const precipNow = toDisplayPrecip(cur.precipitation ?? 0, unit);
-  const precipToday = toDisplayPrecip(data.daily.precipitation_sum?.[0] ?? 0, unit);
+  const dayIdx = localDayIndex(data, data.utc_offset_seconds);
+  const todayIdx = dayIdx >= 0 ? dayIdx : 0;
+  const precipToday = toDisplayPrecip(
+    data.daily.precipitation_sum?.[todayIdx] ?? 0,
+    unit,
+  );
   const precipDecimals = unit === "metric" ? 1 : 2;
   const todayPop = Math.round(
-    clamp(data.daily.precipitation_probability_max?.[0] ?? 0, 0, 100),
+    clamp(data.daily.precipitation_probability_max?.[todayIdx] ?? 0, 0, 100),
   );
 
   return (

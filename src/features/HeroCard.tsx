@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Droplets, MapPin, Share2, Star, Sun, Wind } from "lucide-react";
+import { Droplets, MapPin, Moon, Share2, Star, Sun, Wind } from "lucide-react";
 import { AnimatedNumber } from "../components/AnimatedNumber";
 import { GlassCard } from "../components/GlassCard";
 import { WeatherIcon } from "../components/WeatherIcon";
@@ -11,12 +11,15 @@ import {
   cityLocalDate,
   formatCityClock,
   formatCityDate,
+  formatClockFromWall,
 } from "../lib/format";
 import type { Place } from "../lib/types";
 import {
+  currentDayPeriod,
   currentExtras,
   dailyPoints,
   describeWeather,
+  localDayIndex,
   roundTemp,
   speedUnit,
   tempUnit,
@@ -38,24 +41,54 @@ const iconButton =
   "grid size-11 shrink-0 place-items-center rounded-full border border-line bg-chip text-muted transition hover:scale-105 hover:bg-accent/15 hover:text-ink active:scale-95";
 
 /**
- * Live city clock. Kept as its own component so the one-second tick only
- * re-renders this paragraph instead of the whole hero card.
+ * Live city clock with a day/night chip derived from the city's local time
+ * and that day's sunrise/sunset. Kept as its own component so the one-second
+ * tick only re-renders this paragraph instead of the whole hero card.
  */
 function CityClock({
-  utcOffsetSeconds,
+  data,
   isCurrentLocation,
 }: {
-  utcOffsetSeconds: number;
+  data: ForecastResponse;
   isCurrentLocation?: boolean;
 }) {
   const now = useNow(1000);
-  const local = cityLocalDate(utcOffsetSeconds, now);
+  const local = cityLocalDate(data.utc_offset_seconds, now);
+  const period = currentDayPeriod(data, now);
+  const PeriodIcon = period.isDay ? Sun : Moon;
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm tabular-nums text-muted">
       <span>
         {formatCityClock(local)}
         <span className="mx-1.5 text-faint">·</span>
         {formatCityDate(local)}
+      </span>
+      <span
+        title={
+          period.riseISO && period.setISO
+            ? period.isDay
+              ? `Daytime in local time · sunset at ${formatClockFromWall(period.setISO)}`
+              : `Nighttime in local time · sunrise at ${formatClockFromWall(period.riseISO)}`
+            : period.isDay
+              ? "Daytime in local time"
+              : "Nighttime in local time"
+        }
+        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink ${
+          period.isDay
+            ? "border-amber-400/45 bg-amber-400/10"
+            : "border-indigo-400/45 bg-indigo-400/10"
+        }`}
+      >
+        <PeriodIcon
+          size={11}
+          aria-hidden="true"
+          className={
+            period.isDay
+              ? "shrink-0 text-amber-500"
+              : "shrink-0 text-indigo-400"
+          }
+        />
+        {period.isDay ? "Day" : "Night"}
       </span>
       {isCurrentLocation && (
         <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
@@ -94,7 +127,8 @@ export function HeroCard({
   const info = describeWeather(current.weather_code, isDay);
   const extras = currentExtras(data);
   const days = dailyPoints(data);
-  const today = days[0];
+  const todayIdx = localDayIndex(data, data.utc_offset_seconds);
+  const today = days[todayIdx >= 0 ? todayIdx : 0];
 
   const temp = roundTemp(current.temperature_2m, unit);
   const feels = roundTemp(current.apparent_temperature, unit);
@@ -130,7 +164,7 @@ export function HeroCard({
             {place.name}
           </h1>
           <CityClock
-            utcOffsetSeconds={data.utc_offset_seconds}
+            data={data}
             isCurrentLocation={place.isCurrentLocation}
           />
         </div>

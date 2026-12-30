@@ -19,7 +19,7 @@ Search any city for current conditions, a true 24-hour forecast, a 7-day outlook
 
 ### Weather dashboard
 
-- **Current conditions** — large animated temperature, condition label, feels-like, today's high/low, animated SVG weather icon, and a live local clock for the city
+- **Current conditions** — large animated temperature, condition label, feels-like, today's high/low, animated SVG weather icon, and a live local clock with a **Day / Night** chip derived from the city's local time and sunrise/sunset
 - **Sun & daylight** — SVG sun-path arc with sunrise/sunset times, progress, and a countdown to the next event
 - **Air quality** — European AQI ring gauge, band label, advice, and PM2.5 / PM10 / NO₂ / O₃ readings
 - **Hourly forecast** — 24 hours starting now, with weather icons, temperatures plotted on a smooth curve, and precipitation probability

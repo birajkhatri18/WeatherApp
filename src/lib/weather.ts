@@ -426,10 +426,11 @@ export function currentExtras(
   nowMs = Date.now(),
 ): CurrentExtras {
   const i = currentHourIndex(data, nowMs);
+  const dayIdx = localDayIndex(data, data.utc_offset_seconds, nowMs);
   return {
     visibility: data.hourly.visibility?.[i] ?? null,
     dewPoint: data.hourly.dew_point_2m?.[i] ?? null,
-    uvToday: data.daily.uv_index_max?.[0] ?? 0,
+    uvToday: data.daily.uv_index_max?.[dayIdx >= 0 ? dayIdx : 0] ?? 0,
   };
 }
 
@@ -572,6 +573,73 @@ export function windDirLabel(degrees: number): string {
 /* Sun position                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Index of the city's current local date inside `daily.time`, or -1. */
+export function localDayIndex(
+  data: Pick<ForecastResponse, "daily">,
+  utcOffsetSeconds: number,
+  nowMs = Date.now(),
+): number {
+  const local = cityLocalDate(utcOffsetSeconds, nowMs);
+  const key = `${local.getUTCFullYear()}-${pad2(local.getUTCMonth() + 1)}-${pad2(
+    local.getUTCDate(),
+  )}`;
+  return data.daily.time?.indexOf(key) ?? -1;
+}
+
+/**
+ * Whether the city is in daylight right now, compared against that local
+ * day's sunrise and sunset. Returns `null` when the times are missing or
+ * unusable (e.g. polar day/night), so callers can fall back to the API's
+ * `is_day` flag.
+ */
+export function isDaylight(
+  riseISO: string | undefined,
+  setISO: string | undefined,
+  utcOffsetSeconds: number,
+  nowMs = Date.now(),
+): boolean | null {
+  const rise = riseISO ? minutesOfDay(riseISO) : null;
+  const set = setISO ? minutesOfDay(setISO) : null;
+  if (rise === null || set === null || set <= rise) return null;
+  const local = cityLocalDate(utcOffsetSeconds, nowMs);
+  const nowMin =
+    local.getUTCHours() * 60 + local.getUTCMinutes() + local.getUTCSeconds() / 60;
+  return nowMin >= rise && nowMin <= set;
+}
+
+export interface DayPeriod {
+  isDay: boolean;
+  /** True when derived from the day's sunrise/sunset, false when using `is_day`. */
+  fromSun: boolean;
+  riseISO?: string;
+  setISO?: string;
+}
+
+/**
+ * Live day/night state for the city clock. Uses the local date's sunrise and
+ * sunset when available so the label flips at the correct minute, even if the
+ * forecast was fetched hours ago or the session crosses local midnight.
+ */
+export function currentDayPeriod(
+  data: Pick<ForecastResponse, "daily" | "utc_offset_seconds" | "current">,
+  nowMs = Date.now(),
+): DayPeriod {
+  const offset = data.utc_offset_seconds;
+  const idx = localDayIndex(data, offset, nowMs);
+  const riseISO = idx >= 0 ? data.daily.sunrise?.[idx] : undefined;
+  const setISO = idx >= 0 ? data.daily.sunset?.[idx] : undefined;
+  const fromSun = isDaylight(riseISO, setISO, offset, nowMs);
+  if (fromSun !== null) {
+    return { isDay: fromSun, fromSun: true, riseISO, setISO };
+  }
+  return {
+    isDay: data.current.is_day === 1,
+    fromSun: false,
+    riseISO,
+    setISO,
+  };
+}
+
 export interface SunState {
   phase: "before" | "day" | "after" | "unknown";
   /** 0 (sunrise) → 1 (sunset). */
@@ -587,6 +655,7 @@ export function sunState(
   setISO: string | undefined,
   utcOffsetSeconds: number,
   nowMs = Date.now(),
+  nextRiseISO?: string,
 ): SunState {
   const riseLabel = riseISO ? formatClockFromWall(riseISO) : "--";
   const setLabel = setISO ? formatClockFromWall(setISO) : "--";
@@ -626,10 +695,14 @@ export function sunState(
       setLabel,
     };
   }
+  // Count down to the next day's actual sunrise when it's known; otherwise
+  // reuse today's time-of-day as a good approximation.
+  const nextRise = nextRiseISO ? minutesOfDay(nextRiseISO) : null;
+  const targetRise = nextRise ?? rise;
   return {
     phase: "after",
     progress: 1,
-    message: `Sunrise in ${durationLabel(1440 - nowMin + rise)}`,
+    message: `Sunrise in ${durationLabel(1440 - nowMin + targetRise)}`,
     daylightMinutes: daylight,
     riseLabel,
     setLabel,

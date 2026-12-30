@@ -145,6 +145,13 @@ export default function App() {
    */
   const explicitChoiceRef = useRef(false);
 
+  /**
+   * Incremented on every locate request and whenever the user picks a city,
+   * so a slow geolocation/reverse-geocode response from an earlier request
+   * can never overwrite a newer choice.
+   */
+  const locateSeqRef = useRef(0);
+
   const activeId = activePlace?.id ?? "";
   const isFavorite = useAppStore((s) =>
     s.favorites.some((f) => f.id === activeId),
@@ -220,6 +227,9 @@ export default function App() {
   const selectPlace = useCallback(
     (place: Place) => {
       explicitChoiceRef.current = true;
+      // Invalidate any in-flight locate request and stop its spinner.
+      locateSeqRef.current += 1;
+      setLocating(false);
       setPlace(place);
       writeCityToUrl(place);
       setActivePlace(place);
@@ -230,24 +240,31 @@ export default function App() {
   const handleLocate = useCallback(async () => {
     if (locating) return;
     explicitChoiceRef.current = true;
+    const requestId = locateSeqRef.current + 1;
+    locateSeqRef.current = requestId;
+    const isCurrent = () => requestId === locateSeqRef.current;
     setLocating(true);
     try {
       const pos = await getBrowserPosition(9000);
+      if (!isCurrent()) return;
       const here = await placeFromCoords(
         pos.coords.latitude,
         pos.coords.longitude,
       );
+      if (!isCurrent()) return;
       setPlace(here);
       writeCityToUrl(here);
       setActivePlace(here);
       showToast("Showing weather for your current location", "success");
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Couldn't find your location.",
-        "error",
-      );
+      if (isCurrent()) {
+        showToast(
+          err instanceof Error ? err.message : "Couldn't find your location.",
+          "error",
+        );
+      }
     } finally {
-      setLocating(false);
+      if (isCurrent()) setLocating(false);
     }
   }, [locating, setPlace, showToast]);
 

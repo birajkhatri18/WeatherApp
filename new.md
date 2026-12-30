@@ -1,6 +1,32 @@
-# What's new in this branch
+# What's new
 
-Branch: `polish-and-features` (based on `react-rebuild`)
+## Branch: `feat/day-night-badge` (based on `main`)
+
+### New feature
+
+- **Live Day / Night chip in the hero card.** Next to the live city clock ("8:38 PM · Monday, Dec 28") there is now a small pill with a Sun or Moon icon and **Day** or **Night**, coloured amber for day and indigo for night. It is computed from the city's local clock against that local day's sunrise and sunset, so it flips at the right minute without waiting for the next forecast refresh, and it updates every second with the clock (including across local midnight). If sunrise/sunset are missing or unusable (polar day/night), it falls back to Open-Meteo's `is_day` flag. Hovering the chip shows when the next sunset/sunrise happens.
+
+### Bug fixes
+
+- **"Sun & daylight" card followed yesterday's sunrise/sunset after midnight.** It always used `daily.sunrise[0]` / `daily.sunset[0]`. It now looks up the row matching the city's current local date, and the after-sunset countdown uses tomorrow's actual sunrise when Open-Meteo provides it, instead of assuming today's sunrise time repeats exactly.
+- **"Today" values were stuck on the first forecast day.** Hero high/low/rain chance, the UV index's "today" max, and the Precipitation tile's "Today" total/chance now use the city's current local day instead of hardcoded index `0`, so they stay correct if the session passes local midnight before the next refresh.
+- **A slow locate request could overwrite a city the user picked.** If geolocation or reverse-geocoding was still in flight and the user searched/selected another city (or started a newer locate), the old response could previously replace the newer choice. Requests are now sequenced; stale responses are ignored and picking a city cancels the pending locate spinner.
+
+### Tests
+
+- **47 tests pass** (up from 41). Added coverage for `localDayIndex()`, `isDaylight()`, `currentDayPeriod()` (sunrise/sunset takes precedence over `is_day`, local-midnight rollover with Nepal's +5:45 offset, missing-times fallback), and `sunState()` using the next day's sunrise for the after-sunset countdown.
+
+### Verification
+
+- `npm run build` passes; `npm test` passes (47/47).
+- Headless-Chrome checks at desktop 1440px and mobile 390px, dark and light themes, no console errors or warnings:
+  - London at 1:45 PM → **Day** chip, tooltip "Daytime in local time · sunset at 3:59 PM"; Sun card matches.
+  - Kathmandu at 7:29 PM and Honolulu at 3:45 AM → **Night** chip with sunrise tooltip; Sun card matches.
+  - Mobile layout wraps the chip cleanly under the clock; light-theme contrast checked.
+
+---
+
+## Branch: `polish-and-features` (based on `react-rebuild`)
 
 A bug-fix and polish pass over the React rebuild, plus a handful of small features that fit the existing glass/bento design. No new runtime dependencies were added (Vitest is a dev dependency for tests).
 

@@ -3,11 +3,14 @@ import type { ForecastResponse } from "../api";
 import {
   aqiBand,
   cloudLabel,
+  currentDayPeriod,
   currentExtras,
   currentHourIndex,
   describeWeather,
   dewComfort,
   humidityComfort,
+  isDaylight,
+  localDayIndex,
   nextHours,
   precipUnit,
   pressureLabel,
@@ -348,5 +351,85 @@ describe("sunState", () => {
     expect(s.phase).toBe("unknown");
     expect(s.riseLabel).toBe("--");
     expect(s.daylightMinutes).toBe(0);
+  });
+
+  it("uses tomorrow's sunrise for the after-sunset countdown when available", () => {
+    const s = sunState(
+      rise,
+      set,
+      0,
+      Date.UTC(2026, 5, 21, 20, 0),
+      "2026-06-22T06:35",
+    );
+    expect(s.phase).toBe("after");
+    expect(s.message).toBe("Sunrise in 10h 35m");
+  });
+});
+
+describe("local day lookup and day/night period", () => {
+  const data = makeForecast();
+
+  it("finds the current local date in daily.time", () => {
+    expect(localDayIndex(data, 0, Date.UTC(2026, 5, 21, 10, 0))).toBe(0);
+    expect(localDayIndex(data, 0, Date.UTC(2026, 5, 22, 10, 0))).toBe(1);
+    expect(localDayIndex(data, 0, Date.UTC(2026, 5, 25, 10, 0))).toBe(-1);
+  });
+
+  it("rolls the local day over using the city's UTC offset", () => {
+    const nepal = {
+      ...data,
+      utc_offset_seconds: 20700,
+      daily: {
+        ...data.daily,
+        time: ["2026-06-21", "2026-06-22"],
+        sunrise: ["2026-06-21T05:10", "2026-06-22T05:05"],
+        sunset: ["2026-06-21T19:10", "2026-06-22T19:12"],
+      },
+    };
+    // 18:45 UTC on Jun 21 is 00:30 on Jun 22 in Kathmandu.
+    const now = Date.UTC(2026, 5, 21, 18, 45);
+    expect(localDayIndex(nepal, nepal.utc_offset_seconds, now)).toBe(1);
+
+    const period = currentDayPeriod(nepal, now);
+    expect(period).toMatchObject({
+      isDay: false,
+      fromSun: true,
+      riseISO: "2026-06-22T05:05",
+      setISO: "2026-06-22T19:12",
+    });
+  });
+
+  it("compares the local clock against sunrise and sunset", () => {
+    const rise = "2026-06-21T05:10";
+    const set = "2026-06-21T19:10";
+    expect(isDaylight(rise, set, 0, Date.UTC(2026, 5, 21, 4, 0))).toBe(false);
+    expect(isDaylight(rise, set, 0, Date.UTC(2026, 5, 21, 5, 10))).toBe(true);
+    expect(isDaylight(rise, set, 0, Date.UTC(2026, 5, 21, 12, 0))).toBe(true);
+    expect(isDaylight(rise, set, 0, Date.UTC(2026, 5, 21, 19, 11))).toBe(false);
+    expect(isDaylight(undefined, set, 0)).toBeNull();
+    // Polar day/night can report set <= rise; let callers use the API flag.
+    expect(isDaylight("2026-06-21T12:00", "2026-06-21T12:00", 0)).toBeNull();
+  });
+
+  it("prefers sunrise/sunset over the fetched is_day flag", () => {
+    const morning = currentDayPeriod(data, Date.UTC(2026, 5, 21, 4, 0));
+    expect(morning).toMatchObject({ isDay: false, fromSun: true });
+
+    const noon = currentDayPeriod(data, Date.UTC(2026, 5, 21, 12, 0));
+    expect(noon).toMatchObject({ isDay: true, fromSun: true });
+
+    const evening = currentDayPeriod(data, Date.UTC(2026, 5, 21, 20, 0));
+    expect(evening).toMatchObject({ isDay: false, fromSun: true });
+  });
+
+  it("falls back to is_day when sunrise or sunset is unavailable", () => {
+    const noSun = {
+      ...data,
+      daily: { ...data.daily, sunrise: [], sunset: [] },
+    };
+    expect(currentDayPeriod(noSun, Date.UTC(2026, 5, 21, 12, 0))).toMatchObject({
+      isDay: true,
+      fromSun: false,
+    });
   });
 });
