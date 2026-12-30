@@ -1,7 +1,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Star, X } from "lucide-react";
+import { WeatherIcon } from "../components/WeatherIcon";
+import { useFavoriteWeather } from "../hooks/useWeather";
 import { countryFlag } from "../lib/format";
 import type { Place } from "../lib/types";
+import { describeWeather, roundTemp, tempUnit } from "../lib/weather";
 import { useAppStore } from "../store/useAppStore";
 
 interface FavoritesBarProps {
@@ -13,6 +16,8 @@ export function FavoritesBar({ place, onSelect }: FavoritesBarProps) {
   const favorites = useAppStore((s) => s.favorites);
   const removeFavorite = useAppStore((s) => s.removeFavorite);
   const showToast = useAppStore((s) => s.showToast);
+  const unit = useAppStore((s) => s.unit);
+  const favoriteWeather = useFavoriteWeather(favorites);
 
   if (favorites.length === 0) return null;
 
@@ -32,6 +37,11 @@ export function FavoritesBar({ place, onSelect }: FavoritesBarProps) {
         {favorites.map((f) => {
           const active = place?.id === f.id;
           const flag = countryFlag(f.countryCode);
+          const live = favoriteWeather.byId[f.id];
+          const liveInfo = live
+            ? describeWeather(live.weather_code, live.is_day === 1)
+            : null;
+          const liveTemp = live ? roundTemp(live.temperature_2m, unit) : null;
           return (
             <motion.div
               key={f.id}
@@ -54,6 +64,23 @@ export function FavoritesBar({ place, onSelect }: FavoritesBarProps) {
               >
                 {flag && <span className="text-sm leading-none">{flag}</span>}
                 <span>{f.name}</span>
+                {live && liveInfo && liveTemp !== null ? (
+                  <span
+                    title={`${liveInfo.label} · ${liveTemp}${tempUnit(unit)}`}
+                    className="ml-0.5 flex items-center gap-1 text-xs font-semibold tabular-nums text-muted"
+                  >
+                    <WeatherIcon
+                      name={liveInfo.icon}
+                      className="h-5 w-5 shrink-0"
+                    />
+                    <span>{liveTemp}°</span>
+                  </span>
+                ) : favoriteWeather.isPending ? (
+                  <span
+                    aria-hidden="true"
+                    className="skeleton ml-0.5 inline-block h-3.5 w-10"
+                  />
+                ) : null}
               </button>
               <button
                 type="button"

@@ -8,6 +8,7 @@ import {
   formatCityDate,
   formatClockFromWall,
   formatHour,
+  formatMonthDay,
   formatWeekday,
   minutesOfDay,
   pad2,
@@ -40,9 +41,19 @@ describe("wall-clock formatting", () => {
     expect(formatClockFromWall("not-a-date")).toBe("--");
   });
 
-  it("formats weekdays", () => {
+  it("formats times in 24-hour style when requested", () => {
+    expect(formatHour("2026-12-28T00:00", "24h")).toBe("00:00");
+    expect(formatHour("2026-12-28T13:00", "24h")).toBe("13:00");
+    expect(formatHour("2026-12-28T13:00", "12h")).toBe("1 PM");
+    expect(formatClockFromWall("2026-06-21T06:05", "24h")).toBe("06:05");
+    expect(formatClockFromWall("2026-06-21T18:05", "24h")).toBe("18:05");
+    expect(formatClockFromWall("bad-date", "24h")).toBe("--");
+  });
+
+  it("formats weekdays and short dates", () => {
     expect(formatWeekday("2026-12-28")).toBe("Mon");
     expect(formatWeekday("2026-12-28", "long")).toBe("Monday");
+    expect(formatMonthDay("2026-12-28")).toBe("Dec 28");
   });
 
   it("extracts minutes of day", () => {
@@ -64,6 +75,13 @@ describe("city local time", () => {
     const local = cityLocalDate(-18000, Date.UTC(2026, 0, 2, 2, 0));
     expect(formatCityClock(local)).toBe("9:00 PM");
     expect(formatCityDate(local)).toBe("Thursday, Jan 1");
+  });
+
+  it("formats city clocks in 24-hour style", () => {
+    const midnight = cityLocalDate(20700, Date.UTC(2026, 0, 1, 18, 15));
+    expect(formatCityClock(midnight, "24h")).toBe("00:00");
+    const evening = cityLocalDate(-18000, Date.UTC(2026, 0, 2, 2, 0));
+    expect(formatCityClock(evening, "24h")).toBe("21:00");
   });
 });
 

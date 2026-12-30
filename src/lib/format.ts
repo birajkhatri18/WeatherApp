@@ -1,3 +1,5 @@
+export type TimeFormat = "12h" | "24h";
+
 export function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -20,16 +22,35 @@ export function minutesOfDay(iso: string): number | null {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-export function formatHour(iso: string): string {
+export function formatHour(iso: string, timeFormat: TimeFormat = "12h"): string {
+  if (timeFormat === "24h") {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+    }).format(wallDate(iso));
+  }
   return new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     timeZone: "UTC",
   }).format(wallDate(iso));
 }
 
-export function formatClockFromWall(iso: string): string {
+export function formatClockFromWall(
+  iso: string,
+  timeFormat: TimeFormat = "12h",
+): string {
   const d = wallDate(iso);
   if (Number.isNaN(d.getTime())) return "--";
+  if (timeFormat === "24h") {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+    }).format(d);
+  }
   return new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
@@ -44,12 +65,31 @@ export function formatWeekday(isoDate: string, style: "short" | "long" = "short"
   }).format(wallDate(isoDate));
 }
 
+export function formatMonthDay(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(wallDate(isoDate));
+}
+
 /** Current wall-clock time in a city with the given UTC offset (ms since epoch). */
 export function cityLocalDate(utcOffsetSeconds: number, nowMs = Date.now()): Date {
   return new Date(nowMs + utcOffsetSeconds * 1000);
 }
 
-export function formatCityClock(localShifted: Date): string {
+export function formatCityClock(
+  localShifted: Date,
+  timeFormat: TimeFormat = "12h",
+): string {
+  if (timeFormat === "24h") {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+    }).format(localShifted);
+  }
   return new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",

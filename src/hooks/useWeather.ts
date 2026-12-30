@@ -2,8 +2,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   getAirQuality,
+  getCurrentWeatherBatch,
   getForecast,
   searchPlaces,
+  type CurrentWeatherLite,
 } from "../lib/api";
 import type { Place } from "../lib/types";
 
@@ -31,6 +33,36 @@ export function useAirQuality(place: Place | null) {
     refetchInterval: 15 * MINUTE,
     retry: 1,
   });
+}
+
+/**
+ * Current temperature + condition for every saved place, fetched in one
+ * batched request. The result is keyed by place id for easy chip lookups.
+ */
+export function useFavoriteWeather(places: Place[]) {
+  const ids = places.map((p) => p.id);
+  const query = useQuery({
+    queryKey: ["favorite-weather", ids],
+    queryFn: ({ signal }) =>
+      getCurrentWeatherBatch(
+        places.map((p) => ({ lat: p.lat, lon: p.lon })),
+        signal,
+      ),
+    enabled: places.length > 0,
+    staleTime: 10 * MINUTE,
+    gcTime: 60 * MINUTE,
+    refetchInterval: 10 * MINUTE,
+    retry: 1,
+  });
+
+  const byId: Record<string, CurrentWeatherLite | undefined> = {};
+  if (query.data) {
+    places.forEach((p, i) => {
+      const weather = query.data[i];
+      if (weather) byId[p.id] = weather;
+    });
+  }
+  return { ...query, byId };
 }
 
 export function useDebouncedValue<T>(value: T, delayMs: number): T {

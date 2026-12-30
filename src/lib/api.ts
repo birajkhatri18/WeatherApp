@@ -168,6 +168,77 @@ export async function getForecast(
   return (await res.json()) as ForecastResponse;
 }
 
+const CURRENT_LITE_VARS = [
+  "temperature_2m",
+  "weather_code",
+  "is_day",
+].join(",");
+
+const FAVORITE_BATCH_SIZE = 20;
+
+export interface CurrentWeatherLite {
+  temperature_2m: number;
+  weather_code: number;
+  is_day: number;
+}
+
+interface CurrentBatchItem {
+  latitude?: number;
+  longitude?: number;
+  current?: Partial<CurrentWeatherLite>;
+}
+
+async function fetchCurrentBatch(
+  places: { lat: number; lon: number }[],
+  signal?: AbortSignal,
+): Promise<(CurrentWeatherLite | null)[]> {
+  const params = new URLSearchParams({
+    latitude: places.map((p) => p.lat.toFixed(4)).join(","),
+    longitude: places.map((p) => p.lon.toFixed(4)).join(","),
+    current: CURRENT_LITE_VARS,
+    timezone: "auto",
+  });
+  const res = await fetch(`${FORECAST_URL}?${params.toString()}`, { signal });
+  if (!res.ok) throw new Error(`Weather service responded with ${res.status}`);
+  const json = (await res.json()) as CurrentBatchItem | CurrentBatchItem[];
+  const items = Array.isArray(json) ? json : [json];
+  return places.map((_, i) => {
+    const cur = items[i]?.current;
+    if (
+      !cur ||
+      typeof cur.temperature_2m !== "number" ||
+      typeof cur.weather_code !== "number"
+    ) {
+      return null;
+    }
+    return {
+      temperature_2m: cur.temperature_2m,
+      weather_code: cur.weather_code,
+      is_day: cur.is_day ?? 1,
+    };
+  });
+}
+
+/**
+ * Lightweight current-conditions lookup for saved places. Open-Meteo accepts
+ * comma-separated coordinates and returns an array in the same order, so all
+ * saved cities are fetched in one request (chunked for very large lists).
+ */
+export async function getCurrentWeatherBatch(
+  places: { lat: number; lon: number }[],
+  signal?: AbortSignal,
+): Promise<(CurrentWeatherLite | null)[]> {
+  if (places.length === 0) return [];
+  const chunks: { lat: number; lon: number }[][] = [];
+  for (let i = 0; i < places.length; i += FAVORITE_BATCH_SIZE) {
+    chunks.push(places.slice(i, i + FAVORITE_BATCH_SIZE));
+  }
+  const results = await Promise.all(
+    chunks.map((chunk) => fetchCurrentBatch(chunk, signal)),
+  );
+  return results.flat();
+}
+
 export async function getAirQuality(
   lat: number,
   lon: number,

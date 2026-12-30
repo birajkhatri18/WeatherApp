@@ -5,6 +5,7 @@ import {
   formatClockFromWall,
   minutesOfDay,
   pad2,
+  type TimeFormat,
 } from "./format";
 
 /* ------------------------------------------------------------------ */
@@ -335,6 +336,51 @@ export function precipUnit(unit: UnitSystem): string {
   return unit === "metric" ? "mm" : "in";
 }
 
+export type WindUnit = "kmh" | "mph" | "ms";
+export type PressureUnit = "hpa" | "inhg";
+
+/** Convert a wind speed reported in km/h to the selected display unit. */
+export function toWindSpeed(kmh: number, windUnit: WindUnit): number {
+  switch (windUnit) {
+    case "mph":
+      return kmh * 0.621371;
+    case "ms":
+      return kmh / 3.6;
+    case "kmh":
+    default:
+      return kmh;
+  }
+}
+
+export function windSpeedUnit(windUnit: WindUnit): string {
+  switch (windUnit) {
+    case "mph":
+      return "mph";
+    case "ms":
+      return "m/s";
+    case "kmh":
+    default:
+      return "km/h";
+  }
+}
+
+export function windDecimals(windUnit: WindUnit): number {
+  return windUnit === "ms" ? 1 : 0;
+}
+
+/** Convert a pressure reported in hPa to the selected display unit. */
+export function toDisplayPressure(hpa: number, pressureUnit: PressureUnit): number {
+  return pressureUnit === "inhg" ? hpa * 0.029529983071445 : hpa;
+}
+
+export function pressureUnitLabel(pressureUnit: PressureUnit): string {
+  return pressureUnit === "inhg" ? "inHg" : "hPa";
+}
+
+export function pressureDecimals(pressureUnit: PressureUnit): number {
+  return pressureUnit === "inhg" ? 2 : 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Derived forecast slices                                             */
 /* ------------------------------------------------------------------ */
@@ -358,6 +404,19 @@ export interface DayPoint {
   uv: number;
   precipSum: number;
   pop: number;
+  windMax: number;
+  windGusts: number;
+}
+
+export interface DayHourPoint {
+  time: string;
+  temp: number;
+  code: number;
+  isDay: boolean;
+  pop: number;
+  precip: number;
+  windSpeed: number;
+  windDirection: number;
 }
 
 export function currentHourIndex(
@@ -412,7 +471,33 @@ export function dailyPoints(data: ForecastResponse): DayPoint[] {
     uv: d.uv_index_max?.[i] ?? 0,
     precipSum: d.precipitation_sum?.[i] ?? 0,
     pop: d.precipitation_probability_max?.[i] ?? 0,
+    windMax: d.wind_speed_10m_max?.[i] ?? 0,
+    windGusts: d.wind_gusts_10m_max?.[i] ?? 0,
   }));
+}
+
+/** Hourly points belonging to one local calendar date (`YYYY-MM-DD`). */
+export function hoursForDate(
+  data: ForecastResponse,
+  date: string,
+): DayHourPoint[] {
+  const h = data.hourly;
+  const prefix = `${date}T`;
+  const out: DayHourPoint[] = [];
+  for (let i = 0; i < h.time.length; i++) {
+    if (!h.time[i].startsWith(prefix)) continue;
+    out.push({
+      time: h.time[i],
+      temp: h.temperature_2m[i],
+      code: h.weather_code[i],
+      isDay: h.is_day?.[i] === 1,
+      pop: h.precipitation_probability?.[i] ?? 0,
+      precip: h.precipitation?.[i] ?? 0,
+      windSpeed: h.wind_speed_10m?.[i] ?? 0,
+      windDirection: h.wind_direction_10m?.[i] ?? 0,
+    });
+  }
+  return out;
 }
 
 export interface CurrentExtras {
@@ -575,7 +660,7 @@ export function windDirLabel(degrees: number): string {
 
 /** Index of the city's current local date inside `daily.time`, or -1. */
 export function localDayIndex(
-  data: Pick<ForecastResponse, "daily">,
+  data: { daily: { time: string[] } },
   utcOffsetSeconds: number,
   nowMs = Date.now(),
 ): number {
@@ -621,7 +706,11 @@ export interface DayPeriod {
  * forecast was fetched hours ago or the session crosses local midnight.
  */
 export function currentDayPeriod(
-  data: Pick<ForecastResponse, "daily" | "utc_offset_seconds" | "current">,
+  data: {
+    daily: { time: string[]; sunrise?: string[]; sunset?: string[] };
+    utc_offset_seconds: number;
+    current: { is_day: number };
+  },
   nowMs = Date.now(),
 ): DayPeriod {
   const offset = data.utc_offset_seconds;
@@ -656,9 +745,10 @@ export function sunState(
   utcOffsetSeconds: number,
   nowMs = Date.now(),
   nextRiseISO?: string,
+  timeFormat: TimeFormat = "12h",
 ): SunState {
-  const riseLabel = riseISO ? formatClockFromWall(riseISO) : "--";
-  const setLabel = setISO ? formatClockFromWall(setISO) : "--";
+  const riseLabel = riseISO ? formatClockFromWall(riseISO, timeFormat) : "--";
+  const setLabel = setISO ? formatClockFromWall(setISO, timeFormat) : "--";
   const rise = riseISO ? minutesOfDay(riseISO) : null;
   const set = setISO ? minutesOfDay(setISO) : null;
   if (rise === null || set === null || set <= rise) {
