@@ -1,5 +1,46 @@
 # What's new
 
+## Branch: `feat/settings-and-forecast-details` (based on `main`)
+
+### New features
+
+- **Settings panel.** A new sliders button in the top bar opens a compact settings popover with persisted controls for:
+  - Temperature: **°C / °F** (the single temperature control lives in Settings; the duplicate top-bar toggle was removed to keep the nav uncluttered).
+  - Wind speed: **km/h / mph / m/s** (independent of temperature units).
+  - Pressure: **hPa / inHg**.
+  - Clock: **12-hour / 24-hour** — applies to the live city clock, hourly strip, day-detail hourly chips, day sunrise/sunset tiles, Sun & daylight card, and the Day/Night chip tooltip.
+  - Theme: **Dark / Light / Auto** — Auto resolves to light during the selected city's local daylight and dark after sunset (using the city's local sunrise/sunset, falling back to Open-Meteo's `is_day`, then the system `prefers-color-scheme` until the forecast loads), and re-checks once a minute so it flips at sunrise/sunset on its own.
+  - Settings are stored in the existing `weatherapp:v2` localStorage entry. Older saves are upgraded automatically: metric saves default to km/h + hPa, imperial saves to mph + inHg, with 12-hour clock and the previously saved theme. The pre-paint theme script understands `auto` so there is no theme flash.
+- **Clickable 7-day forecast.** Each day card is now a button that expands an inline detail panel below the week:
+  - Summary tiles for **rain chance + total precipitation**, **max wind + gusts** (in the chosen wind unit), and **sunrise / sunset** (in the chosen clock format).
+  - A horizontally scrollable **hourly strip for that local date** (every hour, local time) with weather icon, temperature, rain chance, and wind speed; tooltips include the condition, time, and wind direction.
+  - Clicking the selected day again, its close button, or another day toggles/switches the panel. ARIA `aria-expanded` / `aria-controls` are wired up.
+- **Live mini-weather on saved-place chips.** The Saved places bar now shows each saved city's current temperature and condition icon next to its name, fetched in a single batched Open-Meteo request (`getCurrentWeatherBatch`, chunked at 20 places) and cached for 10 minutes. Chips show a small skeleton while loading, are unit-aware, and refresh together with the top-bar refresh button. Mini-weather only requests temperature, weather code, and day/night flag.
+
+### Technical notes
+
+- `src/lib/weather.ts`: added `WindUnit`, `PressureUnit`, `toWindSpeed`, `windSpeedUnit`, `windDecimals`, `toDisplayPressure`, `pressureUnitLabel`, `pressureDecimals`, `hoursForDate()`, daily max wind/gust fields on `DayPoint`, and an optional `timeFormat` argument to `sunState()`.
+- `src/lib/format.ts`: `TimeFormat` plus optional 24-hour formatting in `formatHour()`, `formatClockFromWall()`, and `formatCityClock()`, and a new `formatMonthDay()`.
+- `src/lib/theme.ts` + `src/hooks/useResolvedTheme.ts`: pure auto-theme resolution and the React hook (minute tick in auto mode, system-theme listener fallback).
+- `src/features/SettingsPanel.tsx`: new accessible popover (Escape/outside-click close, `role="dialog"`, `aria-pressed` segmented controls) on a new solid `--popover-bg` surface so it stays readable over bright skies.
+- No new runtime dependencies; no PWA/service worker; no existing features removed.
+
+### Tests
+
+- **59 tests pass** (up from 47) across 4 files. Added coverage for 24-hour clock formatting (`formatHour`, `formatClockFromWall`, `formatCityClock`), `formatMonthDay()`, wind/pressure conversions and labels, `hoursForDate()`, daily wind/gust extraction, `sunState()` 24-hour labels, and `resolveTheme()` (explicit themes, city-local daylight with UTC offsets, `is_day` fallback, no-data system fallback).
+
+### Verification
+
+- `npm run build` passes; `npm test` passes (59/59).
+- Headless-Chrome checks at desktop 1440px and mobile 390px:
+  - Settings popover opens/closes, fits within the mobile viewport (including narrow 320–380px widths) without cropping, and there is no horizontal overflow.
+  - Switching to m/s, inHg, 24-hour, and Auto updates hero wind, detail tiles, clocks, and the theme live; London daytime Auto resolves to light, Honolulu at 5:36 AM resolves to dark.
+  - Expanded day panel shows rain/wind/sun tiles and 24 hourly cells on desktop and mobile without overflow.
+  - Saved London + Kathmandu chips show live temperatures (unit-aware; old imperial saves migrate to °F/mph/inHg) and condition icons.
+  - Light and dark themes checked visually.
+
+---
+
 ## Branch: `feat/day-night-badge` (based on `main`)
 
 ### New feature

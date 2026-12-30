@@ -6,6 +6,7 @@ import { useNow } from "../hooks/useNow";
 import type { ForecastResponse } from "../lib/api";
 import { durationLabel } from "../lib/format";
 import { localDayIndex, sunState } from "../lib/weather";
+import { useAppStore } from "../store/useAppStore";
 
 const R = 120;
 const CX = 140;
@@ -14,6 +15,7 @@ const ARC_LEN = Math.PI * R;
 
 export function SunArcCard({ data }: { data: ForecastResponse }) {
   const now = useNow(30_000);
+  const timeFormat = useAppStore((s) => s.timeFormat);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const gradId = `sun-arc-${uid}`;
 
@@ -28,6 +30,7 @@ export function SunArcCard({ data }: { data: ForecastResponse }) {
     data.utc_offset_seconds,
     now,
     dayIdx >= 0 ? data.daily.sunrise?.[dayIdx + 1] : undefined,
+    timeFormat,
   );
 
   const progress = Math.min(1, Math.max(0, state.progress));

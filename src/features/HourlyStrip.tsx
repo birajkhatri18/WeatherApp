@@ -11,6 +11,7 @@ import {
   roundTemp,
   type UnitSystem,
 } from "../lib/weather";
+import { useAppStore } from "../store/useAppStore";
 
 const CELL_W = 78;
 const CHART_H = 214;
@@ -42,6 +43,7 @@ interface HourlyStripProps {
 
 export function HourlyStrip({ data, unit }: HourlyStripProps) {
   const points = nextHours(data, 24);
+  const timeFormat = useAppStore((s) => s.timeFormat);
   const scrollRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const lineGrad = `hour-line-${uid}`;
@@ -195,7 +197,7 @@ export function HourlyStrip({ data, unit }: HourlyStripProps) {
                       isNow ? "text-accent" : "text-muted"
                     }`}
                   >
-                    {isNow ? "Now" : formatHour(p.time)}
+                    {isNow ? "Now" : formatHour(p.time, timeFormat)}
                   </span>
                   <WeatherIcon
                     name={info.icon}

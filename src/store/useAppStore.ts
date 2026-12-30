@@ -1,7 +1,13 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { TimeFormat } from "../lib/format";
+import type { ThemeSetting } from "../lib/theme";
 import type { Place } from "../lib/types";
-import type { UnitSystem } from "../lib/weather";
+import type {
+  PressureUnit,
+  UnitSystem,
+  WindUnit,
+} from "../lib/weather";
 
 export type ToastTone = "info" | "success" | "error";
 
@@ -13,13 +19,20 @@ export interface ToastMessage {
 
 interface AppState {
   unit: UnitSystem;
-  theme: "dark" | "light";
+  windUnit: WindUnit;
+  pressureUnit: PressureUnit;
+  timeFormat: TimeFormat;
+  theme: ThemeSetting;
   place: Place | null;
   favorites: Place[];
   recents: Place[];
   toast: ToastMessage | null;
 
   setUnit: (unit: UnitSystem) => void;
+  setWindUnit: (windUnit: WindUnit) => void;
+  setPressureUnit: (pressureUnit: PressureUnit) => void;
+  setTimeFormat: (timeFormat: TimeFormat) => void;
+  setTheme: (theme: ThemeSetting) => void;
   toggleTheme: () => void;
   setPlace: (place: Place) => void;
   /** Returns true when the place was added, false when it was removed. */
@@ -36,6 +49,9 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       unit: "metric",
+      windUnit: "kmh",
+      pressureUnit: "hpa",
+      timeFormat: "12h",
       theme: "dark",
       place: null,
       favorites: [],
@@ -43,9 +59,15 @@ export const useAppStore = create<AppState>()(
       toast: null,
 
       setUnit: (unit) => set({ unit }),
+      setWindUnit: (windUnit) => set({ windUnit }),
+      setPressureUnit: (pressureUnit) => set({ pressureUnit }),
+      setTimeFormat: (timeFormat) => set({ timeFormat }),
+      setTheme: (theme) => set({ theme }),
 
       toggleTheme: () =>
-        set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
+        set((s) => ({
+          theme: s.theme === "dark" ? "light" : s.theme === "light" ? "dark" : "dark",
+        })),
 
       setPlace: (place) =>
         set((s) => ({
@@ -89,11 +111,30 @@ export const useAppStore = create<AppState>()(
       name: "weatherapp:v2",
       partialize: (s) => ({
         unit: s.unit,
+        windUnit: s.windUnit,
+        pressureUnit: s.pressureUnit,
+        timeFormat: s.timeFormat,
         theme: s.theme,
         place: s.place,
         favorites: s.favorites,
         recents: s.recents,
       }),
+      // Older saves only had `unit` and `theme`; fill new settings with
+      // sensible defaults (imperial saves default to mph / inHg).
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<AppState>;
+        const unit = saved.unit ?? current.unit;
+        const imperial = unit === "imperial";
+        return {
+          ...current,
+          ...saved,
+          unit,
+          windUnit: saved.windUnit ?? (imperial ? "mph" : "kmh"),
+          pressureUnit: saved.pressureUnit ?? (imperial ? "inhg" : "hpa"),
+          timeFormat: saved.timeFormat ?? current.timeFormat,
+          theme: saved.theme ?? current.theme,
+        };
+      },
     },
   ),
 );

@@ -6,9 +6,11 @@ import {
   RefreshCw,
   Sun,
 } from "lucide-react";
+import type { ResolvedTheme } from "../lib/theme";
 import type { Place } from "../lib/types";
 import { useAppStore } from "../store/useAppStore";
 import { SearchBox } from "./SearchBox";
+import { SettingsMenu } from "./SettingsPanel";
 
 interface TopBarProps {
   onSelect: (place: Place) => void;
@@ -16,6 +18,7 @@ interface TopBarProps {
   locating: boolean;
   onRefresh: () => void;
   refreshing: boolean;
+  resolvedTheme: ResolvedTheme;
 }
 
 const iconButton =
@@ -27,11 +30,10 @@ export function TopBar({
   locating,
   onRefresh,
   refreshing,
+  resolvedTheme,
 }: TopBarProps) {
-  const unit = useAppStore((s) => s.unit);
-  const setUnit = useAppStore((s) => s.setUnit);
   const theme = useAppStore((s) => s.theme);
-  const toggleTheme = useAppStore((s) => s.toggleTheme);
+  const setTheme = useAppStore((s) => s.setTheme);
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
@@ -79,36 +81,22 @@ export function TopBar({
             )}
           </button>
 
-          <div
-            className="flex items-center rounded-full border border-line bg-chip p-0.5"
-            role="group"
-            aria-label="Temperature units"
-          >
-            {(["metric", "imperial"] as const).map((u) => (
-              <button
-                key={u}
-                type="button"
-                onClick={() => setUnit(u)}
-                aria-pressed={unit === u}
-                className={`rounded-full px-2.5 py-1.5 text-xs font-semibold leading-none transition ${
-                  unit === u
-                    ? "bg-ink text-contrast shadow-sm"
-                    : "text-muted hover:text-ink"
-                }`}
-              >
-                {u === "metric" ? "°C" : "°F"}
-              </button>
-            ))}
-          </div>
+          <SettingsMenu buttonClassName={iconButton} />
 
           <button
             type="button"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            onClick={() =>
+              setTheme(resolvedTheme === "dark" ? "light" : "dark")
+            }
+            aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
+            title={
+              theme === "auto"
+                ? `Auto theme (currently ${resolvedTheme}) — switch to ${resolvedTheme === "dark" ? "light" : "dark"}`
+                : `Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`
+            }
             className={iconButton}
           >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            {resolvedTheme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
       </div>

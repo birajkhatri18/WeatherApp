@@ -24,17 +24,22 @@ import {
   humidityComfort,
   localDayIndex,
   precipUnit,
+  pressureDecimals,
   pressureLabel,
+  pressureUnitLabel,
   roundTemp,
-  speedUnit,
   toDisplayDistance,
   toDisplayPrecip,
-  toDisplaySpeed,
+  toDisplayPressure,
+  toWindSpeed,
   uvBand,
   visibilityLabel,
+  windDecimals,
   windDirLabel,
+  windSpeedUnit,
   type UnitSystem,
 } from "../lib/weather";
+import { useAppStore } from "../store/useAppStore";
 
 interface StatProps {
   icon: LucideIcon;
@@ -92,14 +97,18 @@ interface DetailCardsProps {
 }
 
 export function DetailCards({ data, unit }: DetailCardsProps) {
+  const windUnit = useAppStore((s) => s.windUnit);
+  const pressureUnit = useAppStore((s) => s.pressureUnit);
   const cur = data.current;
   const extras = currentExtras(data);
 
   const humidity = Math.round(cur.relative_humidity_2m);
-  const windSpeed = Math.round(toDisplaySpeed(cur.wind_speed_10m, unit));
-  const gusts = Math.round(toDisplaySpeed(cur.wind_gusts_10m, unit));
+  const windDec = windDecimals(windUnit);
+  const windSpeed = toWindSpeed(cur.wind_speed_10m, windUnit);
+  const gusts = toWindSpeed(cur.wind_gusts_10m, windUnit).toFixed(windDec);
   const dir = windDirLabel(cur.wind_direction_10m);
-  const pressure = Math.round(cur.pressure_msl);
+  const pressure = toDisplayPressure(cur.pressure_msl, pressureUnit);
+  const pressureUnitText = pressureUnitLabel(pressureUnit);
   const clouds = Math.round(cur.cloud_cover);
   const uv = extras.uvToday;
   const uvInfo = uvBand(uv);
@@ -154,8 +163,8 @@ export function DetailCards({ data, unit }: DetailCardsProps) {
       <Stat
         icon={Wind}
         label="Wind"
-        value={<AnimatedNumber value={windSpeed} />}
-        suffix={speedUnit(unit)}
+        value={<AnimatedNumber value={windSpeed} decimals={windDec} />}
+        suffix={windSpeedUnit(windUnit)}
         sub={
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span className="inline-flex items-center gap-1">
@@ -171,7 +180,7 @@ export function DetailCards({ data, unit }: DetailCardsProps) {
             </span>
             <span className="text-faint">·</span>
             <span>
-              Gusts {gusts} {speedUnit(unit)}
+              Gusts {gusts} {windSpeedUnit(windUnit)}
             </span>
           </span>
         }
@@ -180,9 +189,14 @@ export function DetailCards({ data, unit }: DetailCardsProps) {
       <Stat
         icon={Gauge}
         label="Pressure"
-        value={<AnimatedNumber value={pressure} />}
-        suffix="hPa"
-        sub={pressureLabel(pressure)}
+        value={
+          <AnimatedNumber
+            value={pressure}
+            decimals={pressureDecimals(pressureUnit)}
+          />
+        }
+        suffix={pressureUnitText}
+        sub={pressureLabel(cur.pressure_msl)}
       />
 
       <Stat

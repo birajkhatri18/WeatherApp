@@ -14,6 +14,7 @@ import { SunArcCard } from "./features/SunArcCard";
 import { TopBar } from "./features/TopBar";
 import { useNow } from "./hooks/useNow";
 import { useOnline } from "./hooks/useOnline";
+import { useResolvedTheme } from "./hooks/useResolvedTheme";
 import { useForecast } from "./hooks/useWeather";
 import type { ForecastResponse } from "./lib/api";
 import { timeAgo } from "./lib/format";
@@ -126,7 +127,6 @@ function copyTextFallback(text: string): boolean {
 
 export default function App() {
   const unit = useAppStore((s) => s.unit);
-  const theme = useAppStore((s) => s.theme);
   const setPlace = useAppStore((s) => s.setPlace);
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
   const showToast = useAppStore((s) => s.showToast);
@@ -137,6 +137,8 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const online = useOnline();
   const queryClient = useQueryClient();
+  const forecast = useForecast(activePlace);
+  const resolvedTheme = useResolvedTheme(forecast.data);
 
   /**
    * Set as soon as the user picks a city or presses locate. The boot resolver
@@ -282,14 +284,15 @@ export default function App() {
   /* ---------------- theme, sky & accent ---------------- */
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = resolvedTheme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", theme === "light" ? "#dbeafe" : "#0a1630");
+      meta.setAttribute(
+        "content",
+        resolvedTheme === "light" ? "#dbeafe" : "#0a1630",
+      );
     }
-  }, [theme]);
-
-  const forecast = useForecast(activePlace);
+  }, [resolvedTheme]);
 
   const sky = useMemo(() => {
     const cur = forecast.data?.current;
@@ -321,10 +324,14 @@ export default function App() {
           "error",
         );
       }
-      // Air quality lives in its own query (owned by the AQI card), so nudge
-      // it here too when the user asks for fresh data.
+      // Air quality lives in its own query (owned by the AQI card), and
+      // saved-place mini weather in another, so nudge both when the user asks
+      // for fresh data.
       void queryClient.invalidateQueries({
         queryKey: ["air", activePlace.id],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["favorite-weather"],
       });
     } finally {
       setRefreshing(false);
@@ -392,6 +399,7 @@ export default function App() {
           locating={locating}
           onRefresh={() => void handleRefresh()}
           refreshing={refreshing || forecast.isFetching}
+          resolvedTheme={resolvedTheme}
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-6 pt-4 sm:px-6 sm:pt-6">

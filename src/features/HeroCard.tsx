@@ -21,12 +21,14 @@ import {
   describeWeather,
   localDayIndex,
   roundTemp,
-  speedUnit,
   tempUnit,
-  toDisplaySpeed,
+  toWindSpeed,
   uvBand,
+  windDecimals,
+  windSpeedUnit,
   type UnitSystem,
 } from "../lib/weather";
+import { useAppStore } from "../store/useAppStore";
 
 interface HeroCardProps {
   place: Place;
@@ -53,13 +55,14 @@ function CityClock({
   isCurrentLocation?: boolean;
 }) {
   const now = useNow(1000);
+  const timeFormat = useAppStore((s) => s.timeFormat);
   const local = cityLocalDate(data.utc_offset_seconds, now);
   const period = currentDayPeriod(data, now);
   const PeriodIcon = period.isDay ? Sun : Moon;
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm tabular-nums text-muted">
       <span>
-        {formatCityClock(local)}
+        {formatCityClock(local, timeFormat)}
         <span className="mx-1.5 text-faint">·</span>
         {formatCityDate(local)}
       </span>
@@ -67,8 +70,8 @@ function CityClock({
         title={
           period.riseISO && period.setISO
             ? period.isDay
-              ? `Daytime in local time · sunset at ${formatClockFromWall(period.setISO)}`
-              : `Nighttime in local time · sunrise at ${formatClockFromWall(period.riseISO)}`
+              ? `Daytime in local time · sunset at ${formatClockFromWall(period.setISO, timeFormat)}`
+              : `Nighttime in local time · sunrise at ${formatClockFromWall(period.riseISO, timeFormat)}`
             : period.isDay
               ? "Daytime in local time"
               : "Nighttime in local time"
@@ -122,6 +125,7 @@ export function HeroCard({
   onToggleFavorite,
   onShare,
 }: HeroCardProps) {
+  const windUnit = useAppStore((s) => s.windUnit);
   const current = data.current;
   const isDay = current.is_day === 1;
   const info = describeWeather(current.weather_code, isDay);
@@ -135,7 +139,9 @@ export function HeroCard({
   const hi = today ? roundTemp(today.tMax, unit) : temp;
   const lo = today ? roundTemp(today.tMin, unit) : temp;
   const pop = today ? Math.round(today.pop) : 0;
-  const wind = Math.round(toDisplaySpeed(current.wind_speed_10m, unit));
+  const wind = toWindSpeed(current.wind_speed_10m, windUnit).toFixed(
+    windDecimals(windUnit),
+  );
   const uvInfo = uvBand(extras.uvToday);
 
   const flag = countryFlag(place.countryCode);
@@ -237,7 +243,7 @@ export function HeroCard({
         </HeroChip>
         <HeroChip icon={Wind}>
           <span className="font-semibold tabular-nums text-ink">
-            {wind} {speedUnit(unit)}
+            {wind} {windSpeedUnit(windUnit)}
           </span>{" "}
           wind
         </HeroChip>

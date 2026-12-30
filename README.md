@@ -23,12 +23,13 @@ Search any city for current conditions, a true 24-hour forecast, a 7-day outlook
 - **Sun & daylight** — SVG sun-path arc with sunrise/sunset times, progress, and a countdown to the next event
 - **Air quality** — European AQI ring gauge, band label, advice, and PM2.5 / PM10 / NO₂ / O₃ readings
 - **Hourly forecast** — 24 hours starting now, with weather icons, temperatures plotted on a smooth curve, and precipitation probability
-- **7-day forecast** — weekday cards with icons, conditions, a week-relative high/low range bar, and rain chance
+- **7-day forecast** — weekday cards with icons, conditions, a week-relative high/low range bar, and rain chance; click any day to expand rain total/chance, max wind and gusts, sunrise/sunset, and an hourly breakdown for that local date
 - **Detail tiles** — humidity, dew point, wind speed with direction and gusts, pressure, visibility, UV index, cloud cover, and precipitation (current rate + today's total and chance), each with a comfort label and meter where useful
-- **°C / °F toggle** — instant client-side unit conversion (temperature, wind speed, visibility, precipitation)
-- **Dark / light theme** — persisted and applied before first paint to avoid flashing
+- **Settings panel** — persisted preferences for temperature (°C/°F), wind speed (km/h, mph, m/s), pressure (hPa/inHg), 12/24-hour clock, and theme (Dark, Light, or Auto: light during the selected city's local daylight, dark after sunset)
+- **Instant unit switching** — temperature, wind, pressure, and clock format convert client-side with no network request
+- **Dark / light / auto theme** — persisted and applied before first paint to avoid flashing
 - **Condition-aware accents** — the highlight color shifts with the current weather scene
-- **Saved places & recents** — star any city, see a saved-places bar at the top, switch between saved cities with one click, and revisit recent searches
+- **Saved places & recents** — star any city, see a saved-places bar at the top with live temperature and condition mini-weather on each chip, switch between saved cities with one click, and revisit recent searches
 - **Smart search** — debounced autocomplete with flags, region names, keyboard navigation, Enter-to-open, and a `/` shortcut to focus the search box
 - **Geolocation** — a locate button (and a silent first-visit attempt) with friendly, toast-based errors and a timeout guard so prompts can never hang the app
 - **Share & refresh** — share a city's link (native share sheet on touch devices, copy-link elsewhere) and refresh weather + air quality on demand
@@ -116,14 +117,16 @@ WeatherApp/
 │   │   ├── types.ts           # Place / forecast / air quality types
 │   │   ├── weather.ts         # WMO code mapping, units, bands, sun state
 │   │   ├── format.ts          # clocks, dates, flags, wall-time helpers
+│   │   ├── theme.ts           # dark/light/auto theme resolution
 │   │   ├── url.ts             # ?city= read / resolve / write
 │   │   ├── geolocate.ts       # browser geolocation helpers with timeout guard
 │   │   ├── motion.ts          # shared Motion variants
-│   │   └── __tests__/         # Vitest unit tests for weather/format/url helpers
+│   │   └── __tests__/         # Vitest unit tests for weather/format/theme/url helpers
 │   ├── store/
-│   │   └── useAppStore.ts     # persisted unit, theme, place, favorites, recents
+│   │   └── useAppStore.ts     # persisted units, clock, theme, place, favorites, recents
 │   ├── hooks/
-│   │   ├── useWeather.ts      # forecast, air quality, debounced city search
+│   │   ├── useWeather.ts      # forecast, air quality, saved-place mini weather, debounced city search
+│   │   ├── useResolvedTheme.ts # live resolved theme (handles auto daylight)
 │   │   ├── useNow.ts          # ticking clock hook
 │   │   ├── useOnline.ts       # online/offline listener
 │   │   └── ...
@@ -133,7 +136,7 @@ WeatherApp/
 │   │   ├── engine.ts          # Canvas 2D simulation + renderer
 │   │   └── SkyScene.tsx       # React wrapper for the engine
 │   ├── components/            # GlassCard, AnimatedNumber, WeatherIcon, Toast, Skeletons…
-│   └── features/              # TopBar, SearchBox, HeroCard, HourlyStrip, DailyStrip…
+│   └── features/              # TopBar, SearchBox, SettingsPanel, HeroCard, HourlyStrip, DailyStrip…
 ├── package.json
 ├── tsconfig.json
 └── vite.config.ts
@@ -145,6 +148,8 @@ WeatherApp/
 
 - Hourly and daily times come back from Open-Meteo as local wall-clock strings for the selected city; the app formats them with `timeZone: "UTC"` on shifted dates so labels always match the city's local clock rather than the visitor's.
 - Forecast and air quality queries are cached for 10 and 15 minutes respectively and refetch in the background; unit switching never triggers a network request.
+- Saved-place mini-weather is fetched in one batched Open-Meteo request (chunked at 20 places) and cached for 10 minutes.
+- In **Auto** theme, "day" and "night" follow the selected city's local sunrise and sunset (not the visitor's clock); the app falls back to the system color scheme until the forecast loads.
 - Reduced-motion users get static SVG weather icons, no card tilt, instant numbers, and a single static sky frame.
 - No PWA / service worker is included by design.
 

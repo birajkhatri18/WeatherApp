@@ -6,24 +6,32 @@ import {
   currentDayPeriod,
   currentExtras,
   currentHourIndex,
+  dailyPoints,
   describeWeather,
   dewComfort,
+  hoursForDate,
   humidityComfort,
   isDaylight,
   localDayIndex,
   nextHours,
   precipUnit,
+  pressureDecimals,
   pressureLabel,
+  pressureUnitLabel,
   roundTemp,
   skyPresetFor,
   sunState,
   toDisplayDistance,
   toDisplayPrecip,
+  toDisplayPressure,
   toDisplaySpeed,
   toDisplayTemp,
+  toWindSpeed,
   uvBand,
   visibilityLabel,
+  windDecimals,
   windDirLabel,
+  windSpeedUnit,
 } from "../weather";
 
 function makeForecast(): ForecastResponse {
@@ -193,6 +201,27 @@ describe("unit conversions", () => {
     expect(precipUnit("metric")).toBe("mm");
     expect(precipUnit("imperial")).toBe("in");
   });
+
+  it("converts wind speed to km/h, mph and m/s", () => {
+    expect(toWindSpeed(36, "kmh")).toBe(36);
+    expect(toWindSpeed(100, "mph")).toBeCloseTo(62.1371, 3);
+    expect(toWindSpeed(36, "ms")).toBeCloseTo(10, 6);
+    expect(windSpeedUnit("kmh")).toBe("km/h");
+    expect(windSpeedUnit("mph")).toBe("mph");
+    expect(windSpeedUnit("ms")).toBe("m/s");
+    expect(windDecimals("kmh")).toBe(0);
+    expect(windDecimals("mph")).toBe(0);
+    expect(windDecimals("ms")).toBe(1);
+  });
+
+  it("converts pressure to hPa or inHg", () => {
+    expect(toDisplayPressure(1013.25, "hpa")).toBe(1013.25);
+    expect(toDisplayPressure(1013.25, "inhg")).toBeCloseTo(29.92, 2);
+    expect(pressureUnitLabel("hpa")).toBe("hPa");
+    expect(pressureUnitLabel("inhg")).toBe("inHg");
+    expect(pressureDecimals("hpa")).toBe(0);
+    expect(pressureDecimals("inhg")).toBe(2);
+  });
 });
 
 describe("air quality and UV bands", () => {
@@ -309,6 +338,42 @@ describe("hourly extraction", () => {
     expect(currentHourIndex(empty)).toBe(0);
     expect(nextHours(empty)).toEqual([]);
   });
+
+  it("extracts all hourly points for one local date with wind fields", () => {
+    const hours = hoursForDate(data, "2026-06-21");
+    expect(hours).toHaveLength(6);
+    expect(hours[0]).toMatchObject({
+      time: "2026-06-21T09:00",
+      temp: 10,
+      code: 0,
+      isDay: true,
+      pop: 0,
+      windSpeed: 8,
+      windDirection: 180,
+    });
+    expect(hours[5]).toMatchObject({
+      time: "2026-06-21T14:00",
+      isDay: false,
+      pop: 50,
+      windSpeed: 13,
+    });
+    expect(hoursForDate(data, "2026-06-22")).toEqual([]);
+  });
+
+  it("includes daily max wind and gusts in dailyPoints", () => {
+    const days = dailyPoints(data);
+    expect(days).toHaveLength(2);
+    expect(days[0]).toMatchObject({
+      date: "2026-06-21",
+      windMax: 20,
+      windGusts: 35,
+    });
+    expect(days[1]).toMatchObject({
+      date: "2026-06-22",
+      windMax: 18,
+      windGusts: 30,
+    });
+  });
 });
 
 describe("sunState", () => {
@@ -363,6 +428,19 @@ describe("sunState", () => {
     );
     expect(s.phase).toBe("after");
     expect(s.message).toBe("Sunrise in 10h 35m");
+  });
+
+  it("formats sunrise and sunset labels in 24-hour style", () => {
+    const s = sunState(
+      rise,
+      set,
+      0,
+      Date.UTC(2026, 5, 21, 12, 0),
+      undefined,
+      "24h",
+    );
+    expect(s.riseLabel).toBe("06:00");
+    expect(s.setLabel).toBe("18:00");
   });
 });
 
