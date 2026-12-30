@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Clock,
@@ -83,8 +90,16 @@ function SettingRow({
   );
 }
 
+interface PanelPosition {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
 export function SettingsMenu({ buttonClassName }: { buttonClassName: string }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<PanelPosition | null>(null);
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -99,6 +114,55 @@ export function SettingsMenu({ buttonClassName }: { buttonClassName: string }) {
   const setTimeFormat = useAppStore((s) => s.setTimeFormat);
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
+
+  // Position the popover in viewport coordinates and clamp it inside the
+  // viewport, so it never gets cropped on narrow phones or near screen edges.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const trigger = triggerRef.current;
+      const container = containerRef.current;
+      if (!trigger || !container) return;
+      const rect = trigger.getBoundingClientRect();
+      const base = container.getBoundingClientRect();
+      const gutter = 12;
+      const vw = document.documentElement.clientWidth;
+      const width = Math.min(19.5 * 16, Math.max(0, vw - gutter * 2));
+      // Compute the clamped viewport position first, then convert to the
+      // trigger container's local coordinates (the popover is absolutely
+      // positioned inside it, so glass backdrop-filters don't shift it).
+      const viewportLeft = Math.max(
+        gutter,
+        Math.min(rect.right - width, vw - width - gutter),
+      );
+      const viewportTop = rect.bottom + 10;
+      const next: PanelPosition = {
+        top: viewportTop - base.top,
+        left: viewportLeft - base.left,
+        width,
+        maxHeight: Math.max(
+          180,
+          window.innerHeight - viewportTop - gutter,
+        ),
+      };
+      setPos((prev) =>
+        prev &&
+        prev.top === next.top &&
+        prev.left === next.left &&
+        prev.width === next.width &&
+        prev.maxHeight === next.maxHeight
+          ? prev
+          : next,
+      );
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -141,7 +205,7 @@ export function SettingsMenu({ buttonClassName }: { buttonClassName: string }) {
       </button>
 
       <AnimatePresence>
-        {open && (
+        {open && pos && (
           <motion.div
             id={panelId}
             role="dialog"
@@ -150,7 +214,13 @@ export function SettingsMenu({ buttonClassName }: { buttonClassName: string }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="glass-popover absolute right-0 top-[calc(100%+0.65rem)] z-50 w-[min(19.5rem,calc(100vw-1.5rem))] origin-top-right rounded-2xl p-4 text-left"
+            style={{
+              top: pos.top,
+              left: pos.left,
+              width: pos.width,
+              maxHeight: pos.maxHeight,
+            }}
+            className="glass-popover absolute z-50 origin-top-right overflow-y-auto rounded-2xl p-4 text-left"
           >
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-base font-semibold text-ink">

@@ -26,7 +26,7 @@ Search any city for current conditions, a true 24-hour forecast, a 7-day outlook
 - **7-day forecast** — weekday cards with icons, conditions, a week-relative high/low range bar, and rain chance; click any day to expand rain total/chance, max wind and gusts, sunrise/sunset, and an hourly breakdown for that local date
 - **Detail tiles** — humidity, dew point, wind speed with direction and gusts, pressure, visibility, UV index, cloud cover, and precipitation (current rate + today's total and chance), each with a comfort label and meter where useful
 - **Settings panel** — persisted preferences for temperature (°C/°F), wind speed (km/h, mph, m/s), pressure (hPa/inHg), 12/24-hour clock, and theme (Dark, Light, or Auto: light during the selected city's local daylight, dark after sunset)
-- **°C / °F toggle** — instant client-side unit conversion in the top bar (desktop/tablet; in Settings on mobile)
+- **Instant unit switching** — temperature, wind, pressure, and clock format convert client-side with no network request
 - **Dark / light / auto theme** — persisted and applied before first paint to avoid flashing
 - **Condition-aware accents** — the highlight color shifts with the current weather scene
 - **Saved places & recents** — star any city, see a saved-places bar at the top with live temperature and condition mini-weather on each chip, switch between saved cities with one click, and revisit recent searches

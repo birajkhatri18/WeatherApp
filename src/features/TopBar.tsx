@@ -32,8 +32,6 @@ export function TopBar({
   refreshing,
   resolvedTheme,
 }: TopBarProps) {
-  const unit = useAppStore((s) => s.unit);
-  const setUnit = useAppStore((s) => s.setUnit);
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
 
@@ -84,28 +82,6 @@ export function TopBar({
           </button>
 
           <SettingsMenu buttonClassName={iconButton} />
-
-          <div
-            className="hidden items-center rounded-full border border-line bg-chip p-0.5 sm:flex"
-            role="group"
-            aria-label="Temperature units"
-          >
-            {(["metric", "imperial"] as const).map((u) => (
-              <button
-                key={u}
-                type="button"
-                onClick={() => setUnit(u)}
-                aria-pressed={unit === u}
-                className={`rounded-full px-2.5 py-1.5 text-xs font-semibold leading-none transition ${
-                  unit === u
-                    ? "bg-ink text-contrast shadow-sm"
-                    : "text-muted hover:text-ink"
-                }`}
-              >
-                {u === "metric" ? "°C" : "°F"}
-              </button>
-            ))}
-          </div>
 
           <button
             type="button"

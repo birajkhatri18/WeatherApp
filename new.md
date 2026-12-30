@@ -5,7 +5,7 @@
 ### New features
 
 - **Settings panel.** A new sliders button in the top bar opens a compact settings popover with persisted controls for:
-  - Temperature: **°C / °F** (the quick °C/°F toggle is still in the top bar on tablet/desktop; on mobile it lives in Settings to keep the bar roomy).
+  - Temperature: **°C / °F** (the single temperature control lives in Settings; the duplicate top-bar toggle was removed to keep the nav uncluttered).
   - Wind speed: **km/h / mph / m/s** (independent of temperature units).
   - Pressure: **hPa / inHg**.
   - Clock: **12-hour / 24-hour** — applies to the live city clock, hourly strip, day-detail hourly chips, day sunrise/sunset tiles, Sun & daylight card, and the Day/Night chip tooltip.
@@ -33,7 +33,7 @@
 
 - `npm run build` passes; `npm test` passes (59/59).
 - Headless-Chrome checks at desktop 1440px and mobile 390px:
-  - Settings popover opens/closes, fits within the mobile viewport, and there is no horizontal overflow.
+  - Settings popover opens/closes, fits within the mobile viewport (including narrow 320–380px widths) without cropping, and there is no horizontal overflow.
   - Switching to m/s, inHg, 24-hour, and Auto updates hero wind, detail tiles, clocks, and the theme live; London daytime Auto resolves to light, Honolulu at 5:36 AM resolves to dark.
   - Expanded day panel shows rain/wind/sun tiles and 24 hourly cells on desktop and mobile without overflow.
   - Saved London + Kathmandu chips show live temperatures (unit-aware; old imperial saves migrate to °F/mph/inHg) and condition icons.
